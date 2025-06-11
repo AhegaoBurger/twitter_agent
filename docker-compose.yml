@@ -1,0 +1,16 @@
+services:
+  posting-app:
+    build: .
+    container_name: posting-app
+    shm_size: "2gb"
+    environment:
+      - REQUESTY_API_KEY=${REQUESTY_API_KEY}
+      - REQUESTY_BASE_URL=${REQUESTY_BASE_URL}
+      - DISPLAY=:99
+    volumes:
+      - .:/app
+      # - /home/artur/.config:/home/appuser/.config
+    ports:
+      - "5900:5900"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

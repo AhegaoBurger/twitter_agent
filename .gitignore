@@ -1,0 +1,21 @@
+# Python virtual environments
+venv/
+.venv/
+env/
+.env/
+ENV/
+virtualenv/
+pythonenv/
+
+# Environment files
+.env
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+dist/
+build/
+*.egg-info/
