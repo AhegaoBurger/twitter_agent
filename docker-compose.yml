@@ -9,7 +9,7 @@ services:
       - DISPLAY=:99
     volumes:
       - .:/app
-      # - /home/artur/.config:/home/appuser/.config
+      - /home/artur/.config/browseruse:/home/appuser/.config/browseruse
     ports:
       - "5900:5900"
     extra_hosts:

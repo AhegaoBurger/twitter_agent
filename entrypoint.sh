@@ -13,4 +13,4 @@ x11vnc -display :99 \
        -passwd secret \
        -shared &
 
-exec tail -f /dev/null
+exec "$@"

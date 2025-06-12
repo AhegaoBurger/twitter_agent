@@ -1,5 +1,6 @@
 from langchain_openai import ChatOpenAI
 from browser_use import Agent, Browser, BrowserConfig, BrowserContextConfig
+from browser_use.browser import BrowserProfile, BrowserSession
 from pydantic import SecretStr
 from os import getenv, environ
 import asyncio
@@ -28,45 +29,64 @@ if requesty_base_url is not None:
     environ["OPENAI_BASE_URL"] = requesty_base_url
     print(f"Using OpenAI API base URL from environment variable: {requesty_base_url}")
 
-config = BrowserContextConfig(
-    cookies_file="/app/path/to/cookies.json",
-    wait_for_network_idle_page_load_time=3.0,
-    window_width=1280,
-    window_height=1100,
-    locale='en-US',
-    user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.102 Safari/537.36',
-    highlight_elements=True,
-    viewport_expansion=500,
-    allowed_domains=['x.com', 'twitter.com'],
-)
+# config = BrowserContextConfig(
+#     cookies_file="/app/path/to/cookies.json",
+#     wait_for_network_idle_page_load_time=3.0,
+#     window_width=1280,
+#     window_height=1100,
+#     locale='en-US',
+#     user_agent='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/85.0.4183.102 Safari/537.36',
+#     highlight_elements=True,
+#     viewport_expansion=500,
+#     allowed_domains=['x.com', 'twitter.com'],
+# )
 
 # Configure the browser for Docker environment
 # chrome_binary = getenv('CHROME_BINARY_PATH', '/usr/bin/google-chrome-stable')
-browser = Browser(
-    config=BrowserConfig(
-        browser_binary_path="/usr/bin/google-chrome",
-        extra_browser_args=[
-            '--no-sandbox',
-        #     '--disable-dev-shm-usage',
-        #     '--disable-gpu',
-        #     '--remote-debugging-port=9222',
-        #     '--disable-features=VizDisplayCompositor',
-        #     '--disable-background-timer-throttling',
-        #     '--disable-backgrounding-occluded-windows',
-        #     '--disable-renderer-backgrounding',
-        #     '--no-first-run',
-        #     '--disable-default-apps',
-        #     '--disable-extensions',
-        #     '--disable-infobars',
-        ],
-        headless=False,
-    )
+browser_profile = BrowserProfile(
+    # This points to the profile directory INSIDE the container
+    user_data_dir="/home/artur/.config/browseruse",
+
+    # Run headfully to see it in VNC
+    headless=False,
+
+    # Best-practice browser arguments for Docker
+    args=[
+        '--no-sandbox',
+    ],
+
+    # Other settings
+    viewport={"width": 1280, "height": 1100},
+    locale='en-US',
+    allowed_domains=['x.com', 'twitter.com'],
 )
 
-# context = BrowserContext(browser=browser, config=config)
+browser_session = BrowserSession(browser_profile=browser_profile)
+
+# browser = Browser(
+#     config=BrowserConfig(
+#         browser_binary_path="/usr/bin/google-chrome",
+#         extra_browser_args=[
+#             '--no-sandbox',
+#             "user_data_dir=/home/appuser/.config/browseruse",
+#         #     '--disable-dev-shm-usage',
+#         #     '--disable-gpu',
+#         #     '--remote-debugging-port=9222',
+#         #     '--disable-features=VizDisplayCompositor',
+#         #     '--disable-background-timer-throttling',
+#         #     '--disable-backgrounding-occluded-windows',
+#         #     '--disable-renderer-backgrounding',
+#         #     '--no-first-run',
+#         #     '--disable-default-apps',
+#         #     '--disable-extensions',
+#         #     '--disable-infobars',
+#         ],
+#         headless=False,
+#     )
+# )
 
 llm = ChatOpenAI(
-    model="google/gemini-2.5-pro-preview-03-25",
+    model="google/gemini-2.5-flash-preview-05-20",
     base_url=requesty_base_url,
     api_key=SecretStr(requesty_api_key) if requesty_api_key else None,
 )
@@ -74,8 +94,8 @@ llm = ChatOpenAI(
 async def main():
     try:
         # --- LOAD THE PROMPT FROM THE FILE ---
-        agent_task_prompt = load_prompt_from_file('cecil_dao_prompt.md')
-        # tiger_test_prompt = load_prompt_from_file('tiger_test_prompt.md')
+        # agent_task_prompt = load_prompt_from_file('cecil_dao_prompt.md')
+        agent_task_prompt = load_prompt_from_file('tiger_test_prompt.md')
 
         if not agent_task_prompt:
             print("Could not load the agent prompt. Exiting.")
@@ -87,7 +107,7 @@ async def main():
         agent = Agent(
             task=agent_task_prompt,
             llm=llm,
-            browser=browser,
+            browser_session=browser_session,
             initial_actions=initial_actions,
             max_actions_per_step=15 # Might need to increase for a multi-step workflow
         )

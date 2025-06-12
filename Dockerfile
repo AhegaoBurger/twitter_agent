@@ -58,3 +58,5 @@ RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
 USER appuser
 
 ENTRYPOINT ["/entrypoint.sh"]
+
+CMD ["uv", "run", "main.py"]
