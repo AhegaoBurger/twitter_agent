@@ -1,0 +1,97 @@
+# src/bot.py
+from clients.db_client import SupabaseClient
+from clients.twitter_client import TwitterClient
+from clients.llm_client import LLMClient
+from services.news_monitor import NewsMonitor
+from services.content_generator import ContentGenerator
+import config
+import utils
+
+class CecilDAOBot:
+    def __init__(self):
+        self.db_client = SupabaseClient()
+        self.twitter_client = TwitterClient()
+        self.llm_client = LLMClient()
+        self.news_monitor = NewsMonitor(self.db_client)
+        self.content_generator = ContentGenerator(self.db_client, self.llm_client)
+
+    def _process_mentions(self):
+        """Handle mention replies."""
+        print("--- Starting Mention Processing ---")
+        last_id = self.db_client.get_last_processed_mention_id()
+        mentions = self.twitter_client.get_mentions(since_id=last_id)
+
+        if not mentions:
+            print("No new mentions found.")
+            return
+
+        replies_sent = 0
+        for mention in reversed(mentions): # Process oldest first
+            if self.db_client.is_mention_processed(str(mention.id)):
+                continue
+
+            if replies_sent >= config.MAX_REPLIES_PER_CYCLE:
+                print("Max replies per cycle reached.")
+                break
+
+            print(f"Processing mention {mention.id} from @{mention.author_id}")
+            reply_content = self.llm_client.generate_reply(mention.text)
+            response = self.twitter_client.post_reply(reply_content, str(mention.id))
+
+            if response and hasattr(response, 'data') and response.data:
+                reply_id = response.data['id']
+                self.db_client.log_processed_mention(
+                    str(mention.id), str(mention.conversation_id), reply_id, reply_content
+                )
+                replies_sent += 1
+
+        print("--- Finished Mention Processing ---")
+
+    def _generate_original_content(self):
+        """Check for and create news-triggered or scheduled posts."""
+        print("--- Starting Original Content Generation ---")
+
+        content = None
+        post_type = None
+        source_url = None
+
+        # 1. Prioritize news-triggered content
+        post_data = self.content_generator.create_post_from_signal()
+        if post_data:
+            content, post_type, source_url = post_data
+        else:
+            # 2. If no news, check for scheduled content
+            scheduled_data = self.content_generator.create_scheduled_post()
+            if scheduled_data:
+                content, post_type = scheduled_data
+                source_url = None
+
+        if content is not None and post_type is not None:
+            content_hash = utils.create_hash(content)
+            if not self.db_client.is_content_hash_posted(content_hash):
+                response = self.twitter_client.post_tweet(content)
+                if response and hasattr(response, 'data') and response.data:
+                    self.db_client.log_posted_tweet(
+                        content_hash, post_type, response.data['id'], content, source_url
+                    )
+            else:
+                print("Generated content was a duplicate. Skipping post.")
+        else:
+            print("No new original content to post at this time.")
+
+        print("--- Finished Original Content Generation ---")
+
+
+    def execute_cycle(self):
+        """Main 5-minute cycle execution."""
+        if not config.BOT_ENABLED:
+            print("Bot is disabled via config. Skipping cycle.")
+            return
+
+        # The spec implies news checking should happen more frequently,
+        # but for simplicity, we can bundle it in the main cycle.
+        # For true 15-min checks, it would need its own scheduler job.
+        self.news_monitor.check_signals()
+
+        self._process_mentions()
+        self._generate_original_content()

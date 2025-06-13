@@ -1,0 +1,54 @@
+# src/clients/twitter_client.py
+import tweepy
+from typing import List, Optional, Any
+import config
+
+class TwitterClient:
+    def __init__(self):
+        self.client = tweepy.Client(
+            bearer_token=config.TWITTER_BEARER_TOKEN,
+            consumer_key=config.TWITTER_API_KEY,
+            consumer_secret=config.TWITTER_API_KEY_SECRET,
+            access_token=config.TWITTER_ACCESS_TOKEN,
+            access_token_secret=config.TWITTER_ACCESS_TOKEN_SECRET,
+            wait_on_rate_limit=True # Automatically wait if rate limited
+        )
+
+    def get_mentions(self, since_id: Optional[str] = None) -> Optional[List[tweepy.Tweet]]:
+        """
+        Fetches mentions for the bot's user ID.
+        Uses `since_id` to only get tweets newer than the last processed one.
+        """
+        try:
+            mentions = self.client.get_users_mentions(
+                id=config.TWITTER_BOT_USER_ID,
+                since_id=since_id,
+                tweet_fields=['conversation_id', 'author_id', 'created_at'],
+                expansions=['author_id']
+            )
+            return mentions.data if mentions and hasattr(mentions, 'data') and mentions.data else None
+        except Exception as e:
+            print(f"Error fetching mentions: {e}")
+            return None
+
+    def post_reply(self, text: str, reply_to_id: str) -> Optional[Any]:
+        """Posts a tweet as a reply to a specific tweet."""
+        try:
+            response = self.client.create_tweet(text=text, in_reply_to_tweet_id=reply_to_id)
+            if response and hasattr(response, 'data') and response.data:
+                print(f"Posted reply to {reply_to_id}. New tweet ID: {response.data['id']}")
+            return response
+        except tweepy.TweepyException as e:
+            print(f"Error posting reply: {e}")
+            return None
+
+    def post_tweet(self, text: str) -> Optional[Any]:
+        """Posts a new, original tweet."""
+        try:
+            response = self.client.create_tweet(text=text)
+            if response and hasattr(response, 'data') and response.data:
+                print(f"Posted new tweet. ID: {response.data['id']}")
+            return response
+        except tweepy.TweepyException as e:
+            print(f"Error posting tweet: {e}")
+            return None
