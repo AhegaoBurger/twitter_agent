@@ -1,0 +1,19 @@
+artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Scheduler started. First cycle will run immediately.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+--- Starting Mention Processing ---
+Rate limit exceeded. Sleeping for 238 seconds.
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-13 15:53:24 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-13 15:54:24 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-13 15:55:24 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-13 15:56:24 WEST)" skipped: maximum number of running instances reached (1)
+Processing mention 1933533563908964760 from @972932219961593859
+Posted reply to 1933533563908964760. New tweet ID: 1933538968026444224
+--- Finished Mention Processing ---
+--- Starting Original Content Generation ---
+No new original content to post at this time.
+--- Finished Original Content Generation ---
+Cycle finished.
