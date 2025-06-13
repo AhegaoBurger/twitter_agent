@@ -24,9 +24,14 @@ class NewsMonitor:
             try:
                 feed = feedparser.parse(url)
                 for entry in feed.entries:
-                    title = entry.title
-                    link = entry.link
-                    content_to_check = f"{title} {entry.get('summary', '')}"
+                    title = str(getattr(entry, 'title', ''))
+                    link = str(getattr(entry, 'link', ''))
+                    summary = str(getattr(entry, 'summary', ''))
+                    content_to_check = f"{title} {summary}"
+
+                    # Skip if essential fields are missing
+                    if not title or not link:
+                        continue
 
                     # Create a unique hash for the article URL
                     url_hash = utils.create_hash(link)

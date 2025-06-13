@@ -1,16 +1,55 @@
+version: '3.8'
+
 services:
-  posting-app:
+  cecil-bot:
     build: .
-    container_name: posting-app
-    shm_size: "2gb"
+    container_name: cecil-dao-bot
+    restart: unless-stopped
     environment:
+      # Twitter API
+      - TWITTER_BEARER_TOKEN=${TWITTER_BEARER_TOKEN}
+      - TWITTER_API_KEY=${TWITTER_API_KEY}
+      - TWITTER_API_KEY_SECRET=${TWITTER_API_KEY_SECRET}
+      - TWITTER_ACCESS_TOKEN=${TWITTER_ACCESS_TOKEN}
+      - TWITTER_ACCESS_TOKEN_SECRET=${TWITTER_ACCESS_TOKEN_SECRET}
+      - TWITTER_BOT_USER_ID=${TWITTER_BOT_USER_ID}
+
+      # LLM API
       - REQUESTY_API_KEY=${REQUESTY_API_KEY}
       - REQUESTY_BASE_URL=${REQUESTY_BASE_URL}
-      - DISPLAY=:99
+
+      # Database
+      - SUPABASE_URL=${SUPABASE_URL}
+      - SUPABASE_KEY=${SUPABASE_KEY}
+
+      # Bot Configuration
+      - BOT_ENABLED=${BOT_ENABLED:-true}
+      - CYCLE_INTERVAL_MINUTES=${CYCLE_INTERVAL_MINUTES:-5}
+      - MAX_REPLIES_PER_CYCLE=${MAX_REPLIES_PER_CYCLE:-10}
+      - TIMEZONE=${TIMEZONE:-Africa/Harare}
     volumes:
-      - .:/app
-      - /home/artur/.config/browseruse:/home/appuser/.config/browseruse
-    ports:
-      - "5900:5900"
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
+      - ./logs:/app/logs
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os; exit(0 if os.getenv('BOT_ENABLED', 'true').lower() == 'true' else 1)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Redis for caching (uncomment if needed)
+  # redis:
+  #   image: redis:alpine
+  #   container_name: cecil-bot-redis
+  #   restart: unless-stopped
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
+
+# volumes:
+#   redis_data:

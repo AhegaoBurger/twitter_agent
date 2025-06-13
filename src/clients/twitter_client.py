@@ -26,7 +26,7 @@ class TwitterClient:
                 tweet_fields=['conversation_id', 'author_id', 'created_at'],
                 expansions=['author_id']
             )
-            return mentions.data if mentions and hasattr(mentions, 'data') and mentions.data else None
+            return getattr(mentions, 'data', None) if mentions else None
         except Exception as e:
             print(f"Error fetching mentions: {e}")
             return None
@@ -35,8 +35,10 @@ class TwitterClient:
         """Posts a tweet as a reply to a specific tweet."""
         try:
             response = self.client.create_tweet(text=text, in_reply_to_tweet_id=reply_to_id)
-            if response and hasattr(response, 'data') and response.data:
-                print(f"Posted reply to {reply_to_id}. New tweet ID: {response.data['id']}")
+            if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                tweet_data = getattr(response, 'data', {})
+                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                    print(f"Posted reply to {reply_to_id}. New tweet ID: {tweet_data['id']}")
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting reply: {e}")
@@ -46,8 +48,10 @@ class TwitterClient:
         """Posts a new, original tweet."""
         try:
             response = self.client.create_tweet(text=text)
-            if response and hasattr(response, 'data') and response.data:
-                print(f"Posted new tweet. ID: {response.data['id']}")
+            if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                tweet_data = getattr(response, 'data', {})
+                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                    print(f"Posted new tweet. ID: {tweet_data['id']}")
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting tweet: {e}")

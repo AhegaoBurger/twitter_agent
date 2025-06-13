@@ -38,8 +38,12 @@ class CecilDAOBot:
             reply_content = self.llm_client.generate_reply(mention.text)
             response = self.twitter_client.post_reply(reply_content, str(mention.id))
 
-            if response and hasattr(response, 'data') and response.data:
-                reply_id = response.data['id']
+            if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                tweet_data = getattr(response, 'data', {})
+                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                    reply_id = tweet_data['id']
+                else:
+                    continue
                 self.db_client.log_processed_mention(
                     str(mention.id), str(mention.conversation_id), reply_id, reply_content
                 )
@@ -70,10 +74,12 @@ class CecilDAOBot:
             content_hash = utils.create_hash(content)
             if not self.db_client.is_content_hash_posted(content_hash):
                 response = self.twitter_client.post_tweet(content)
-                if response and hasattr(response, 'data') and response.data:
-                    self.db_client.log_posted_tweet(
-                        content_hash, post_type, response.data['id'], content, source_url
-                    )
+                if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                    tweet_data = getattr(response, 'data', {})
+                    if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                        self.db_client.log_posted_tweet(
+                            content_hash, post_type, tweet_data['id'], content, source_url
+                        )
             else:
                 print("Generated content was a duplicate. Skipping post.")
         else:
