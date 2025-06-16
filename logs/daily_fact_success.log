@@ -1,0 +1,28 @@
+artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Scheduler started. First cycle will run immediately.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+--- Starting Mention Processing ---
+Rate limit exceeded. Sleeping for 809 seconds.
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 09:59:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:00:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:01:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:02:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:03:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:04:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:05:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:06:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:07:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:08:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:09:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:10:35 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-16 10:11:35 WEST)" skipped: maximum number of running instances reached (1)
+Error fetching mentions: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+No new mentions found.
+--- Starting Original Content Generation ---
+Generating scheduled post for type: daily_fact
+Posted new tweet. ID: 1934539499796640049
+--- Finished Original Content Generation ---
+Cycle finished.
