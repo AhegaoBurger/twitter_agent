@@ -67,3 +67,43 @@ class LLMClient:
             content = response.content
             return content if isinstance(content, str) else str(content)
         return str(response)
+
+    def generate_poll_content(self, topic: str) -> dict:
+        """Generates a poll question and options for a given topic."""
+        prompt_template = ChatPromptTemplate.from_messages([
+            ("system", config.SYSTEM_PROMPT),
+            ("human", "Create a Twitter poll about lion conservation. Topic: {topic}\n\nRequirements:\n- Generate a poll question (must be under 200 characters to leave room for poll options)\n- Provide exactly 2-4 poll options\n- Each option must be under 25 characters\n- Make it engaging and relevant to lion conservation\n- The question should encourage community participation\n\nFormat your response as:\nQUESTION: [your question here]\nOPTION1: [option 1]\nOPTION2: [option 2]\nOPTION3: [option 3 if needed]\nOPTION4: [option 4 if needed]"),
+        ])
+        chain = prompt_template | self.llm
+        response = chain.invoke({"topic": topic})
+
+        # Handle different response types
+        if hasattr(response, 'content'):
+            content = response.content
+            content = content if isinstance(content, str) else str(content)
+        else:
+            content = str(response)
+
+        # Parse the response to extract question and options
+        lines = content.strip().split('\n')
+        question = ""
+        options = []
+
+        for line in lines:
+            line = line.strip()
+            if line.startswith('QUESTION:'):
+                question = line.replace('QUESTION:', '').strip()
+            elif line.startswith('OPTION') and ':' in line:
+                option_text = line.split(':', 1)[1].strip()
+                if option_text and len(options) < 4:
+                    options.append(option_text)
+
+        # Fallback: if no valid question/options found, create a simple default
+        if not question or len(options) < 2:
+            question = f"What's your view on {topic}? #CecilDAO $CECIL"
+            options = ["Strongly agree", "Agree", "Disagree", "Need more info"]
+
+        return {
+            'question': question,
+            'options': options
+        }

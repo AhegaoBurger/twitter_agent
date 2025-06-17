@@ -47,3 +47,38 @@ class ContentGenerator:
                 return (content, post_type)
 
         return None
+
+    def create_poll(self) -> Optional[Tuple[dict, str]]:
+        """
+        Checks if it's time for a weekly poll and generates one.
+        Returns (poll_data, post_type) or None.
+        poll_data contains: {'question': str, 'options': List[str]}
+        """
+        # Check if it's time for a weekly poll (e.g., every Wednesday at 12 PM)
+        poll_hour = 12
+        post_type = 'weekly_poll'
+
+        last_poll_time = self.db_client.get_last_post_time_for_type(post_type)
+
+        # Check if it's time for a weekly poll (7 days = 168 hours)
+        if utils.is_time_for_weekly_post(poll_hour, config.TIMEZONE, last_poll_time, 168):
+            print("Generating weekly poll")
+
+            # Topics for polls - rotate through them
+            poll_topics = [
+                "the biggest threat to lion populations",
+                "the most effective conservation strategy",
+                "community involvement in wildlife protection",
+                "the role of technology in conservation",
+                "wildlife tourism and conservation balance"
+            ]
+
+            # Simple rotation based on week number to vary topics
+            import datetime
+            week_number = datetime.datetime.now().isocalendar()[1]
+            topic = poll_topics[week_number % len(poll_topics)]
+
+            poll_data = self.llm_client.generate_poll_content(topic)
+            return (poll_data, post_type)
+
+        return None

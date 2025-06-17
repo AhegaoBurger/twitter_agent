@@ -56,3 +56,39 @@ class TwitterClient:
         except tweepy.TweepyException as e:
             print(f"Error posting tweet: {e}")
             return None
+
+    def post_poll(self, question: str, options: List[str], duration_minutes: int = 1440) -> Optional[Any]:
+        """
+        Posts a Twitter poll.
+
+        Args:
+            question: The poll question text
+            options: List of 2-4 poll options (each max 25 characters)
+            duration_minutes: Poll duration in minutes (default 24 hours)
+        """
+        try:
+            # Validate options
+            if len(options) < 2 or len(options) > 4:
+                print(f"Error: Poll must have 2-4 options, got {len(options)}")
+                return None
+
+            # Validate option length
+            for i, option in enumerate(options):
+                if len(option) > 25:
+                    print(f"Error: Poll option {i+1} is too long ({len(option)} chars): {option}")
+                    return None
+
+            response = self.client.create_tweet(
+                text=question,
+                poll_options=options,
+                poll_duration_minutes=duration_minutes
+            )
+
+            if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                tweet_data = getattr(response, 'data', {})
+                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                    print(f"Posted poll. ID: {tweet_data['id']}, Options: {options}")
+            return response
+        except tweepy.TweepyException as e:
+            print(f"Error posting poll: {e}")
+            return None

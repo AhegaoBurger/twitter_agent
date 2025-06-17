@@ -52,25 +52,52 @@ class CecilDAOBot:
         print("--- Finished Mention Processing ---")
 
     def _generate_original_content(self):
-        """Check for and create news-triggered or scheduled posts."""
+        """Check for and create news-triggered, scheduled posts, or polls."""
         print("--- Starting Original Content Generation ---")
 
         content = None
         post_type = None
         source_url = None
+        poll_data = None
 
         # 1. Prioritize news-triggered content
         post_data = self.content_generator.create_post_from_signal()
         if post_data:
             content, post_type, source_url = post_data
         else:
-            # 2. If no news, check for scheduled content
-            scheduled_data = self.content_generator.create_scheduled_post()
-            if scheduled_data:
-                content, post_type = scheduled_data
-                source_url = None
+            # 2. Check for weekly poll
+            poll_result = self.content_generator.create_poll()
+            if poll_result:
+                poll_data, post_type = poll_result
+            else:
+                # 3. If no poll, check for scheduled content
+                scheduled_data = self.content_generator.create_scheduled_post()
+                if scheduled_data:
+                    content, post_type = scheduled_data
+                    source_url = None
 
-        if content is not None and post_type is not None:
+        # Handle poll posting
+        if poll_data is not None and post_type is not None:
+            question = poll_data.get('question', '')
+            options = poll_data.get('options', [])
+
+            if question and len(options) >= 2:
+                poll_content_hash = utils.create_hash(question + '|' + '|'.join(options))
+                if not self.db_client.is_content_hash_posted(poll_content_hash):
+                    response = self.twitter_client.post_poll(question, options)
+                    if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                        tweet_data = getattr(response, 'data', {})
+                        if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                            self.db_client.log_posted_tweet(
+                                poll_content_hash, post_type, tweet_data['id'],
+                                f"POLL: {question} | Options: {', '.join(options)}", None
+                            )
+                else:
+                    print("Generated poll was a duplicate. Skipping post.")
+            else:
+                print("Invalid poll data generated. Skipping post.")
+        # Handle regular content posting
+        elif content is not None and post_type is not None:
             content_hash = utils.create_hash(content)
             if not self.db_client.is_content_hash_posted(content_hash):
                 response = self.twitter_client.post_tweet(content)
