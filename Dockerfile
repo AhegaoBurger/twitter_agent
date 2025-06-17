@@ -1,31 +1,19 @@
-FROM python:3.11-slim
+ARG PYTHON_DEV_IMAGE=python:alpine
+ARG PYTHON_IMAGE=python:alpine
 
-# Install system dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
-
-# Install uv
-RUN pip install uv
-
-# Set working directory
+FROM ${PYTHON_DEV_IMAGE} AS builder
 WORKDIR /app
-
-# Copy dependency files
 COPY pyproject.toml ./
+RUN python3 -m venv .venv \
+  && /app/.venv/bin/pip install .
 
-# Install Python dependencies
-RUN uv sync
-
-# Copy the rest of the application
-COPY . .
-
-# Create a non-root user for security
-RUN useradd -m -u 1000 appuser && chown -R appuser:appuser /app
+FROM ${PYTHON_IMAGE}
+WORKDIR /app
+COPY --from=builder /app/.venv .venv
+COPY src src
+COPY prompts prompts
+RUN adduser -D -u 1000 appuser \
+  && chown -R appuser:appuser /app
 USER appuser
-
-# Set the Python path
-ENV PYTHONPATH=/app/src
-
-# Default command
-CMD ["uv", "run", "src/main.py"]
+ENV PATH="/app/.venv/bin:$PATH"
+ENTRYPOINT ["python", "src/main.py"]
