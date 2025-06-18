@@ -1,0 +1,76 @@
+---
+.variables:
+  - &hadolint_image $CI_REGISTRY/bity/dev/hadolint-images/hadolint:alpine
+  - &skopeo_image $CI_REGISTRY/bity/dev/skopeo-images/skopeo:alpine
+  - &python_image $CI_REGISTRY/bity/dev/python-images/alpine:latest
+  - &python_dev_image $CI_REGISTRY/bity/dev/python-images/alpine_dev:latest
+
+workflow:
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+
+stages:
+  - lint
+  - build
+  - deploy
+
+include:
+  # The following component provides the “.build container image” job.
+  - component: gitlab.bity.com/bity/templates/cicd/build_container_image/build_extends@~latest
+    inputs:
+      name: ""
+      tag: ""
+
+dockerfile_check:
+  stage: lint
+  image: *hadolint_image
+  needs: []
+  interruptible: true
+  allow_failure: true
+  before_script:
+    - hadolint --version
+  script:
+    - hadolint --ignore DL3006 --ignore DL3018 -f gitlab_codeclimate Dockerfile > gl-codeclimate.json
+  artifacts:
+    expire_in: 1 day
+    when: always
+    paths:
+      - gl-codeclimate.json
+    reports:
+      codequality:
+        - gl-codeclimate.json
+
+build:
+  extends: .build container image
+  stage: build
+  needs: []
+  interruptible: true
+  variables:
+    NAME: $CI_REGISTRY_IMAGE/twitter-agent
+    TAG: latest_ci_$CI_COMMIT_SHORT_SHA
+    CONTEXT: dir://${CI_PROJECT_DIR}
+    DOCKERFILE: Dockerfile
+    PYTHON_IMAGE: *python_image
+    PYTHON_DEV_IMAGE: *python_dev_image
+    KANIKO_ARGS: >
+      --build-arg PYTHON_IMAGE=$PYTHON_IMAGE
+      --build-arg PYTHON_DEV_IMAGE=$PYTHON_DEV_IMAGE
+
+deploy:
+  image: *skopeo_image
+  stage: deploy
+  interruptible: false
+  needs:
+    - job: build
+      artifacts: true
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+      when: manual
+      allow_failure: false
+  script:
+    - gitlab_ci_rotate_image_names twitter-agent:operations
+    - gitlab_ci_tag_image "$IMAGE_DIGEST" "twitter-agent:operations"
+    - gitlab_ci_k8s_apps_deploy "$IMAGE_DIGEST"
+  environment:
+    name: operations
