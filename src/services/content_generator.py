@@ -63,6 +63,8 @@ class ContentGenerator:
         # Check if it's time for a weekly poll (7 days = 168 hours)
         if utils.is_time_for_weekly_post(poll_hour, config.TIMEZONE, last_poll_time, 168):
             print("Generating weekly poll")
+        # if True:
+        #     print("Generating weekly poll (MANUALLY TRIGGERED FOR TESTING)")
 
             # Topics for polls - rotate through them
             poll_topics = [
