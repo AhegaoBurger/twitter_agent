@@ -107,3 +107,18 @@ class LLMClient:
             'question': question,
             'options': options
         }
+
+    def generate_proactive_reply(self, original_tweet: str) -> str:
+        """Generates a contextual reply for proactive engagement with a tweet."""
+        prompt_template = ChatPromptTemplate.from_messages([
+            ("system", config.SYSTEM_PROMPT),
+            ("human", "You found an interesting tweet from a conservation organization or via hashtag search. Create a thoughtful, engaging reply that adds value to the conversation. The reply should be supportive, informative, and encourage further discussion. Here's the tweet: '{tweet}'. Your reply should feel natural and conversational, not promotional."),
+        ])
+        chain = prompt_template | self.llm
+        response = chain.invoke({"tweet": original_tweet})
+
+        # Handle different response types
+        if hasattr(response, 'content'):
+            content = response.content
+            return content if isinstance(content, str) else str(content)
+        return str(response)

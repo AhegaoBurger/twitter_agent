@@ -85,3 +85,57 @@ class SupabaseClient:
         if response.data:
             return datetime.fromisoformat(response.data[0]['posted_at'])
         return None
+
+    # --- Proactive Engagement Methods ---
+
+    def has_seen_timeline_tweet(self, tweet_id: int) -> bool:
+        """Checks if a tweet from followed timeline has already been seen."""
+        response = self.client.table('followed_timeline_log').select('id').eq('tweet_id', tweet_id).execute()
+        return bool(response.data)
+
+    def log_timeline_tweet_seen(self, tweet_id: int, author_id: int):
+        """Logs that we've seen a tweet from a followed account's timeline."""
+        try:
+            self.client.table('followed_timeline_log').insert({
+                'tweet_id': tweet_id,
+                'author_id': author_id,
+                'checked_at': datetime.utcnow().isoformat(),
+                'was_engaged': False
+            }).execute()
+        except Exception as e:
+            print(f"Error logging timeline tweet: {e}")
+
+    def mark_timeline_tweet_engaged(self, tweet_id: int):
+        """Marks a timeline tweet as engaged with."""
+        try:
+            self.client.table('followed_timeline_log').update({
+                'was_engaged': True
+            }).eq('tweet_id', tweet_id).execute()
+        except Exception as e:
+            print(f"Error marking timeline tweet as engaged: {e}")
+
+    def is_proactively_engaged(self, tweet_id: int) -> bool:
+        """Checks if we've already proactively engaged with a tweet via hashtag search."""
+        response = self.client.table('proactive_engagement_log').select('id').eq('tweet_id', tweet_id).execute()
+        return bool(response.data)
+
+    def log_proactive_engagement(self, tweet_id: int, search_query: str):
+        """Logs a proactive engagement via hashtag search."""
+        try:
+            self.client.table('proactive_engagement_log').insert({
+                'tweet_id': tweet_id,
+                'search_query': search_query,
+                'processed_at': datetime.utcnow().isoformat()
+            }).execute()
+        except Exception as e:
+            print(f"Error logging proactive engagement: {e}")
+
+    def get_proactive_engagements_today(self) -> int:
+        """Gets the count of proactive engagements made today."""
+        try:
+            today = datetime.utcnow().date().isoformat()
+            response = self.client.table('proactive_engagement_log').select('id').gte('processed_at', f"{today}T00:00:00").execute()
+            return len(response.data) if response.data else 0
+        except Exception as e:
+            print(f"Error getting today's proactive engagement count: {e}")
+            return 0

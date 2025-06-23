@@ -4,6 +4,8 @@ from clients.twitter_client import TwitterClient
 from clients.llm_client import LLMClient
 from services.news_monitor import NewsMonitor
 from services.content_generator import ContentGenerator
+from services.timeline_monitor import TimelineMonitor
+from services.hashtag_monitor import HashtagMonitor
 import config
 import utils
 
@@ -14,6 +16,8 @@ class CecilDAOBot:
         self.llm_client = LLMClient()
         self.news_monitor = NewsMonitor(self.db_client)
         self.content_generator = ContentGenerator(self.db_client, self.llm_client)
+        self.timeline_monitor = TimelineMonitor(self.db_client, self.twitter_client, self.llm_client)
+        self.hashtag_monitor = HashtagMonitor(self.db_client, self.twitter_client, self.llm_client)
 
     def _process_mentions(self):
         """Handle mention replies."""
@@ -128,3 +132,9 @@ class CecilDAOBot:
 
         self._process_mentions()
         self._generate_original_content()
+
+        # --- Add new proactive features at the end of the cycle ---
+        self.timeline_monitor.check_timelines()
+        self.hashtag_monitor.check_hashtags()
+
+        print("--- Cycle Finished ---")

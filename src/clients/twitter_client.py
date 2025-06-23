@@ -92,3 +92,54 @@ class TwitterClient:
         except tweepy.TweepyException as e:
             print(f"Error posting poll: {e}")
             return None
+
+    def get_followed_accounts(self) -> Optional[List[tweepy.User]]:
+        """
+        Fetches a list of users the bot is following.
+        Note: This might be restricted on free tier, use manual list in config instead.
+        """
+        try:
+            response = self.client.get_users_following(id=config.TWITTER_BOT_USER_ID)
+            return getattr(response, 'data', None) if response else None
+        except Exception as e:
+            print(f"Error fetching followed accounts: {e}. Consider using manual list in config.")
+            return None
+
+    def get_user_timeline(self, user_id: str, max_results: int = 5) -> Optional[List[tweepy.Tweet]]:
+        """
+        Fetches recent tweets from a specific user's timeline.
+
+        Args:
+            user_id: The user ID to fetch tweets from
+            max_results: Maximum number of tweets to fetch (default 5)
+        """
+        try:
+            timeline = self.client.get_users_tweets(
+                id=user_id,
+                max_results=max_results,
+                exclude=['retweets', 'replies'],  # Focus on original posts
+                tweet_fields=['author_id', 'public_metrics', 'created_at']
+            )
+            return getattr(timeline, 'data', None) if timeline else None
+        except Exception as e:
+            print(f"Error fetching timeline for user {user_id}: {e}")
+            return None
+
+    def search_recent_tweets(self, query: str, max_results: int = 10) -> Optional[List[tweepy.Tweet]]:
+        """
+        Search for recent tweets matching a query.
+
+        Args:
+            query: Search query (e.g., "#LionConservation -is:retweet -is:reply lang:en")
+            max_results: Maximum number of tweets to return (default 10)
+        """
+        try:
+            tweets = self.client.search_recent_tweets(
+                query=query,
+                max_results=max_results,
+                tweet_fields=['author_id', 'public_metrics', 'created_at']
+            )
+            return getattr(tweets, 'data', None) if tweets else None
+        except Exception as e:
+            print(f"Error searching tweets with query '{query}': {e}")
+            return None

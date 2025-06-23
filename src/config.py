@@ -82,3 +82,27 @@ NEWS_KEYWORDS_PRIORITY = {
     'awf': 1, 'wwf': 1, 'wildlife': 1,
 }
 NEWS_RELEVANCE_THRESHOLD = 7 # Score of 7+ is considered high-scoring
+
+# --- Proactive Engagement Settings ---
+# Accounts to monitor for timeline engagement (User IDs)
+ACCOUNTS_TO_MONITOR = [
+    # Add User IDs of conservation organizations to monitor
+    # Example: "123456789", # Panthera
+    # Example: "987654321", # WWF
+]
+
+# Hashtags to monitor for proactive engagement
+HASHTAGS_TO_MONITOR = [
+    "#LionConservation",
+    "#Hwange",
+    "#Web3ForGood",
+    "#WildlifeConservation",
+    "#ConservationTech",
+    "#ZimbabweWildlife",
+    "#CecilTheLion",
+]
+
+# Engagement limits for safety
+MAX_TIMELINE_ENGAGEMENTS_PER_CYCLE = 2
+MAX_HASHTAG_ENGAGEMENTS_PER_CYCLE = 1
+MAX_PROACTIVE_ENGAGEMENTS_PER_DAY = 5
