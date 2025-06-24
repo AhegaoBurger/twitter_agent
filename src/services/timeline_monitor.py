@@ -36,12 +36,31 @@ class TimelineMonitor:
         """Main function to check timelines of followed accounts."""
         print("--- Checking Followed Timelines ---")
 
-        # Use the manual list from config if the API is restricted
-        accounts_to_check_ids = config.ACCOUNTS_TO_MONITOR
+        #  # Use the manual list from config if the API is restricted
+        # accounts_to_check_ids = config.ACCOUNTS_TO_MONITOR
 
-        if not accounts_to_check_ids:
-            print("No accounts configured to monitor. Add User IDs to ACCOUNTS_TO_MONITOR in config.py")
-            return
+        # if not accounts_to_check_ids:
+        #     print("No accounts configured to monitor. Add User IDs to ACCOUNTS_TO_MONITOR in config.py")
+        #     return
+
+        # First try to get accounts the bot is following dynamically
+        accounts_to_check_ids = []
+
+        # Attempt to fetch followed accounts via API
+        followed_accounts = self.twitter_client.get_followed_accounts()
+        if followed_accounts:
+            accounts_to_check_ids = [str(user.id) for user in followed_accounts]
+            print(f"Found {len(accounts_to_check_ids)} followed accounts via API")
+        else:
+            # Fall back to manual list from config if API fails
+            accounts_to_check_ids = config.ACCOUNTS_TO_MONITOR
+            if accounts_to_check_ids:
+                print(f"Using manual config list with {len(accounts_to_check_ids)} accounts")
+            else:
+                print("No followed accounts found via API and no manual accounts configured.")
+                print("Either follow some accounts or add User IDs to ACCOUNTS_TO_MONITOR in config.py")
+                return
+
 
         for user_id in accounts_to_check_ids:
             if self.engagements_this_cycle >= self.max_engagements_per_cycle:

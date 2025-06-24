@@ -100,6 +100,7 @@ class TwitterClient:
         """
         try:
             response = self.client.get_users_following(id=config.TWITTER_BOT_USER_ID)
+            print(response)
             return getattr(response, 'data', None) if response else None
         except Exception as e:
             print(f"Error fetching followed accounts: {e}. Consider using manual list in config.")
