@@ -1,0 +1,50 @@
+artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Scheduler started. First cycle will run immediately.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+--- Starting Mention Processing ---
+Rate limit exceeded. Sleeping for 534 seconds.
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 12:54:39 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 12:55:39 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 12:56:39 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 12:57:39 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 12:58:39 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 12:59:39 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 13:00:39 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 13:01:39 WEST)" skipped: maximum number of running instances reached (1)
+Error fetching mentions: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+No new mentions found.
+--- Starting Original Content Generation ---
+Generating scheduled post for type: hwange_update
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-24 13:02:39 WEST)" skipped: maximum number of running instances reached (1)
+Posted new tweet. ID: 1937481499793666323
+--- Finished Original Content Generation ---
+--- Checking Followed Timelines ---
+Error fetching followed accounts: 403 Forbidden
+When authenticating requests to the Twitter API v2 endpoints, you must use keys and tokens from a Twitter developer App that is attached to a Project. You can create a project via the developer portal.. Consider using manual list in config.
+No followed accounts found via API and no manual accounts configured.
+Either follow some accounts or add User IDs to ACCOUNTS_TO_MONITOR in config.py
+--- Checking Monitored Hashtags ---
+No tweets found for hashtag: #LionConservation
+--- Cycle Finished ---
+Cycle finished.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+--- Starting Mention Processing ---
+Processing mention 1937478982653382911 from @972932219961593859
+Posted reply to 1937478982653382911. New tweet ID: 1937481774549930058
+--- Finished Mention Processing ---
+--- Starting Original Content Generation ---
+No new original content to post at this time.
+--- Finished Original Content Generation ---
+--- Checking Followed Timelines ---
+Error fetching followed accounts: 403 Forbidden
+When authenticating requests to the Twitter API v2 endpoints, you must use keys and tokens from a Twitter developer App that is attached to a Project. You can create a project via the developer portal.. Consider using manual list in config.
+No followed accounts found via API and no manual accounts configured.
+Either follow some accounts or add User IDs to ACCOUNTS_TO_MONITOR in config.py
+--- Checking Monitored Hashtags ---
+Rate limit exceeded. Sleeping for 835 seconds.
