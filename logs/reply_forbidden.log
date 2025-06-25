@@ -1,0 +1,19 @@
+artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Scheduler started. First cycle will run immediately.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+--- Starting Mention Processing ---
+No new mentions found.
+--- Starting Original Content Generation ---
+No new original content to post at this time.
+--- Finished Original Content Generation ---
+--- Checking Followed Timelines ---
+Error fetching followed accounts: 403 Forbidden
+When authenticating requests to the Twitter API v2 endpoints, you must use keys and tokens from a Twitter developer App that is attached to a Project. You can create a project via the developer portal.. Consider using manual list in config.
+Using manual config list with 6 accounts
+Found relevant tweet 1937468420909330640 from user 13201312. Generating reply...
+Error posting reply: 403 Forbidden
+You are not permitted to perform this action.
+Failed to post reply to tweet 1937468420909330640
