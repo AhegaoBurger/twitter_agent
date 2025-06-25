@@ -92,9 +92,11 @@ class TimelineMonitor:
 
                         # 4. Generate a contextual reply
                         reply_content = self.llm_client.generate_proactive_reply(tweet.text)
+                        print("Generated proactive reply: ", reply_content)
 
                         # 5. Post the reply
                         response = self.twitter_client.post_reply(reply_content, str(tweet.id))
+                        print("Posted reply: ", response)
                         if response:
                             self.db_client.mark_timeline_tweet_engaged(tweet.id)
                             self.engagements_this_cycle += 1
