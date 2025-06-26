@@ -87,12 +87,12 @@ NEWS_RELEVANCE_THRESHOLD = 7 # Score of 7+ is considered high-scoring
 # Accounts to monitor for timeline engagement (User IDs)
 ACCOUNTS_TO_MONITOR = [
     # Add User IDs of conservation organizations to monitor
-    "13201312", # @WWF
-    "116213384", # @weareakashinga
-    "9855132", # @ifawglobal
-    "87278028", # @AWF_Official
-    "40079154", # @SheldrickTrust
-    "15309072", # @Defenders
+    # "13201312", # @WWF
+    # "116213384", # @weareakashinga
+    # "9855132", # @ifawglobal
+    # "87278028", # @AWF_Official
+    # "40079154", # @SheldrickTrust
+    # "15309072", # @Defenders
 ]
 
 # Hashtags to monitor for proactive engagement
