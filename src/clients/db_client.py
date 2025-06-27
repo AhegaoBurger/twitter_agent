@@ -42,7 +42,7 @@ class SupabaseClient:
         response = self.client.table('posted_content').select('id').eq('content_hash', content_hash).execute()
         return bool(response.data)
 
-    def log_posted_tweet(self, content_hash: str, post_type: str, tweet_id: str, content: str, source_url: Optional[str] = None):
+    def log_posted_tweet(self, content_hash: str, post_type: str, tweet_id: str, content: str, source_url: Optional[str] = None, image_url: Optional[str] = None):
         """Logs a new original tweet to the database."""
         self.client.table('posted_content').insert({
             'content_hash': content_hash,
@@ -50,6 +50,7 @@ class SupabaseClient:
             'tweet_id': tweet_id,
             'content': content,
             'source_url': source_url,
+            'image_url': image_url,
             'posted_at': datetime.utcnow().isoformat()
         }).execute()
 

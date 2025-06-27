@@ -1,0 +1,33 @@
+(posting) artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Scheduler started. First cycle will run immediately.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+--- Starting Mention Processing ---
+Rate limit exceeded. Sleeping for 653 seconds.
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:16:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:17:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:18:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:19:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:20:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:21:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:22:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:23:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:24:48 WEST)" skipped: maximum number of running instances reached (1)
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:25:48 WEST)" skipped: maximum number of running instances reached (1)
+Error fetching mentions: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))
+No new mentions found.
+--- Starting Original Content Generation ---
+Generating scheduled post for type: daily_fact
+Generating image for scheduled post
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-06-27 10:26:48 WEST)" skipped: maximum number of running instances reached (1)
+Generating image with prompt: Photorealistic, powerful male lion coalition, golden hour on the vast African savanna, Hwange National Park.
+Generated image URL: https://replicate.delivery/xezq/sLsG5g4GCF7gH9vHUdcGilzKsXvEFFUHUUfQlhyCMfHdXB7UA/out-0.jpg
+Generated image URL: https://replicate.delivery/xezq/sLsG5g4GCF7gH9vHUdcGilzKsXvEFFUHUUfQlhyCMfHdXB7UA/out-0.jpg
+Posting tweet with generated image: https://replicate.delivery/xezq/sLsG5g4GCF7gH9vHUdcGilzKsXvEFFUHUUfQlhyCMfHdXB7UA/out-0.jpg
+Downloading image from: https://replicate.delivery/xezq/sLsG5g4GCF7gH9vHUdcGilzKsXvEFFUHUUfQlhyCMfHdXB7UA/out-0.jpg
+Uploaded image with media ID: 1938529462313693184
+Posted tweet with image. ID: 1938529464381555022
+--- Finished Original Content Generation ---
+--- Cycle Finished ---

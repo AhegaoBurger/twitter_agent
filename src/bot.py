@@ -62,12 +62,13 @@ class CecilDAOBot:
         content = None
         post_type = None
         source_url = None
+        image_url = None
         poll_data = None
 
         # 1. Prioritize news-triggered content
         post_data = self.content_generator.create_post_from_signal()
         if post_data:
-            content, post_type, source_url = post_data
+            content, post_type, source_url, image_url = post_data
         else:
             # 2. Check for weekly poll
             poll_result = self.content_generator.create_poll()
@@ -77,7 +78,7 @@ class CecilDAOBot:
                 # 3. If no poll, check for scheduled content
                 scheduled_data = self.content_generator.create_scheduled_post()
                 if scheduled_data:
-                    content, post_type = scheduled_data
+                    content, post_type, image_url = scheduled_data
                     source_url = None
 
         # Handle poll posting
@@ -94,7 +95,7 @@ class CecilDAOBot:
                         if isinstance(tweet_data, dict) and 'id' in tweet_data:
                             self.db_client.log_posted_tweet(
                                 poll_content_hash, post_type, tweet_data['id'],
-                                f"POLL: {question} | Options: {', '.join(options)}", None
+                                f"POLL: {question} | Options: {', '.join(options)}", None, None
                             )
                 else:
                     print("Generated poll was a duplicate. Skipping post.")
@@ -104,12 +105,18 @@ class CecilDAOBot:
         elif content is not None and post_type is not None:
             content_hash = utils.create_hash(content)
             if not self.db_client.is_content_hash_posted(content_hash):
-                response = self.twitter_client.post_tweet(content)
+                # Post with image if available, otherwise post normally
+                if image_url:
+                    print(f"Posting tweet with generated image: {image_url}")
+                    response = self.twitter_client.post_tweet_with_image(content, image_url)
+                else:
+                    response = self.twitter_client.post_tweet(content)
+
                 if response and hasattr(response, 'data') and getattr(response, 'data', None):
                     tweet_data = getattr(response, 'data', {})
                     if isinstance(tweet_data, dict) and 'id' in tweet_data:
                         self.db_client.log_posted_tweet(
-                            content_hash, post_type, tweet_data['id'], content, source_url
+                            content_hash, post_type, tweet_data['id'], content, source_url, image_url
                         )
             else:
                 print("Generated content was a duplicate. Skipping post.")
@@ -134,7 +141,7 @@ class CecilDAOBot:
         self._generate_original_content()
 
         # --- Add new proactive features at the end of the cycle ---
-        self.timeline_monitor.check_timelines()
-        self.hashtag_monitor.check_hashtags()
+        # self.timeline_monitor.check_timelines()
+        # self.hashtag_monitor.check_hashtags()
 
         print("--- Cycle Finished ---")

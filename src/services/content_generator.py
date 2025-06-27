@@ -4,16 +4,17 @@ from clients.db_client import SupabaseClient
 from clients.llm_client import LLMClient
 import config
 import utils
+import random
 
 class ContentGenerator:
     def __init__(self, db_client: SupabaseClient, llm_client: LLMClient):
         self.db_client = db_client
         self.llm_client = llm_client
 
-    def create_post_from_signal(self) -> Optional[Tuple[str, str, str]]:
+    def create_post_from_signal(self) -> Optional[Tuple[str, str, str, Optional[str]]]:
         """
         If an unprocessed news signal exists, generate a post for it.
-        Returns (content, post_type, source_url) or None.
+        Returns (content, post_type, source_url, image_url) or None.
         """
         signal = self.db_client.get_unprocessed_signal()
         if not signal:
@@ -25,12 +26,18 @@ class ContentGenerator:
         # Mark as processed immediately to avoid race conditions
         self.db_client.mark_signal_as_processed(signal['id'])
 
-        return (content, 'news_triggered', signal['url'])
+        # Generate image if enabled and randomly selected
+        image_url = None
+        if config.IMAGE_GENERATION_ENABLED and random.random() < config.IMAGE_GENERATION_PROBABILITY:
+            image_prompt = self.llm_client.generate_image_prompt(content)
+            image_url = self.llm_client.generate_image(image_prompt)
 
-    def create_scheduled_post(self) -> Optional[Tuple[str, str]]:
+        return (content, 'news_triggered', signal['url'], image_url)
+
+    def create_scheduled_post(self) -> Optional[Tuple[str, str, Optional[str]]]:
         """
         Checks if it's time for a scheduled post and generates one.
-        Returns (content, post_type) or None.
+        Returns (content, post_type, image_url) or None.
         """
         # Define schedule: {hour_of_day: (post_type, topic)}
         schedule = {
@@ -44,7 +51,16 @@ class ContentGenerator:
             if utils.is_time_for_scheduled_post(hour, config.TIMEZONE, last_post_time):
                 print(f"Generating scheduled post for type: {post_type}")
                 content = self.llm_client.generate_scheduled_post(topic)
-                return (content, post_type)
+
+                # Generate image if enabled and randomly selected
+                image_url = None
+                if config.IMAGE_GENERATION_ENABLED and random.random() < config.IMAGE_GENERATION_PROBABILITY:
+                    print("Generating image for scheduled post")
+                    image_prompt = self.llm_client.generate_image_prompt(content)
+                    image_url = self.llm_client.generate_image(image_prompt)
+                    print(f"Generated image URL: {image_url}")
+
+                return (content, post_type, image_url)
 
         return None
 

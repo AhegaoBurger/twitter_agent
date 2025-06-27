@@ -2,6 +2,8 @@
 import tweepy
 from typing import List, Optional, Any
 import config
+import requests
+import io
 
 class TwitterClient:
     def __init__(self):
@@ -55,6 +57,45 @@ class TwitterClient:
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting tweet: {e}")
+            return None
+
+    def post_tweet_with_image(self, text: str, image_url: str) -> Optional[Any]:
+        """Posts a tweet with an attached image."""
+        try:
+            # Download the image from the URL
+            print(f"Downloading image from: {image_url}")
+            image_response = requests.get(image_url)
+            image_response.raise_for_status()
+
+            # Create a file-like object from the image data
+            image_data = io.BytesIO(image_response.content)
+
+            # Create API v1.1 client for media upload (v2 doesn't support media upload yet)
+            auth = tweepy.OAuthHandler(config.TWITTER_API_KEY, config.TWITTER_API_KEY_SECRET)
+            auth.set_access_token(config.TWITTER_ACCESS_TOKEN, config.TWITTER_ACCESS_TOKEN_SECRET)
+            api_v1 = tweepy.API(auth)
+
+            # Upload the image
+            media = api_v1.media_upload(filename="generated_image.jpg", file=image_data)
+            print(f"Uploaded image with media ID: {media.media_id}")
+
+            # Post the tweet with the image using v2 API
+            response = self.client.create_tweet(text=text, media_ids=[media.media_id])
+
+            if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                tweet_data = getattr(response, 'data', {})
+                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                    print(f"Posted tweet with image. ID: {tweet_data['id']}")
+            return response
+
+        except requests.RequestException as e:
+            print(f"Error downloading image: {e}")
+            return None
+        except tweepy.TweepyException as e:
+            print(f"Error posting tweet with image: {e}")
+            return None
+        except Exception as e:
+            print(f"Unexpected error posting tweet with image: {e}")
             return None
 
     def post_poll(self, question: str, options: List[str], duration_minutes: int = 1440) -> Optional[Any]:

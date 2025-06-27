@@ -3,6 +3,8 @@ from langchain_openai import ChatOpenAI
 from langchain.prompts import ChatPromptTemplate
 import config
 from pydantic import SecretStr
+import replicate
+from typing import Optional
 
 class LLMClient:
     def __init__(self):
@@ -21,6 +23,11 @@ class LLMClient:
             base_url=config.REQUESTY_BASE_URL,
             api_key=SecretStr(config.REQUESTY_API_KEY) if config.REQUESTY_API_KEY else None,
         )
+
+        # Initialize Replicate client for image generation
+        if config.REPLICATE_API_TOKEN:
+            import os
+            os.environ["REPLICATE_API_TOKEN"] = config.REPLICATE_API_TOKEN
 
 
     def generate_reply(self, mention_text: str) -> str:
@@ -122,3 +129,79 @@ class LLMClient:
             content = response.content
             return content if isinstance(content, str) else str(content)
         return str(response)
+
+    def generate_image_prompt(self, tweet_text: str) -> str:
+        """Generates a DALL-E style prompt for image generation based on tweet content."""
+        prompt_template = ChatPromptTemplate.from_messages([
+            ("system", "You are an expert at creating image generation prompts. Create concise, descriptive prompts that would generate beautiful, relevant images."),
+            ("human", """Based on this tweet about lion conservation, create a detailed image generation prompt (under 200 characters) that would create a stunning, relevant image:
+
+Tweet: "{tweet_text}"
+
+Requirements:
+- Focus on lions, wildlife, or African landscapes
+- Use descriptive visual terms
+- Mention photorealistic style if appropriate
+- Include relevant settings like Hwange National Park, African savanna, etc.
+- Keep it under 200 characters
+- Make it visually compelling
+
+Return only the prompt, nothing else."""),
+        ])
+        chain = prompt_template | self.llm
+        response = chain.invoke({"tweet_text": tweet_text})
+
+        # Handle different response types
+        if hasattr(response, 'content'):
+            content = response.content
+            prompt = content if isinstance(content, str) else str(content)
+        else:
+            prompt = str(response)
+
+        # Clean up the prompt - remove quotes and extra whitespace
+        prompt = prompt.strip().strip('"').strip("'")
+
+        # Fallback prompt if generation fails
+        if not prompt or len(prompt) < 10:
+            prompt = "A majestic lion in African savanna at golden hour, photorealistic"
+
+        return prompt
+
+    def generate_image(self, prompt: str) -> Optional[str]:
+        """Generates an image using Replicate's Flux-dev model and returns the image URL."""
+        if not config.IMAGE_GENERATION_ENABLED:
+            print("Image generation is disabled in config")
+            return None
+
+        try:
+            print(f"Generating image with prompt: {prompt}")
+
+            # Run the Flux-dev model on Replicate
+            output = replicate.run(
+                config.IMAGE_MODEL,
+                input={
+                    "prompt": prompt,
+                    "aspect_ratio": "1:1",  # Square images work well for Twitter
+                    "output_format": "jpg",
+                    "output_quality": 80,
+                    "num_inference_steps": 25,  # Good balance of quality and speed
+                }
+            )
+
+            # The output can be a list or iterator, convert to list to handle both
+            if output:
+                output_list = list(output) if hasattr(output, '__iter__') else [output]
+                if len(output_list) > 0:
+                    image_url = str(output_list[0])
+                    print(f"Generated image URL: {image_url}")
+                    return image_url
+                else:
+                    print("Empty output from Replicate")
+                    return None
+            else:
+                print("No image URL returned from Replicate")
+                return None
+
+        except Exception as e:
+            print(f"Error generating image: {e}")
+            return None

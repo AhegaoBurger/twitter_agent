@@ -28,6 +28,13 @@ if not REQUESTY_API_KEY:
 if not REQUESTY_BASE_URL:
     raise ValueError("Missing required REQUESTY_BASE_URL")
 
+# --- Replicate API ---
+REPLICATE_API_TOKEN = os.getenv("REPLICATE_API_TOKEN")
+
+# Validate required Replicate credentials
+if not REPLICATE_API_TOKEN:
+    raise ValueError("Missing required REPLICATE_API_TOKEN")
+
 # --- Supabase DB ---
 SUPABASE_URL = os.getenv("SUPABASE_URL")
 SUPABASE_KEY = os.getenv("SUPABASE_KEY")
@@ -47,6 +54,11 @@ TIMEZONE = os.getenv("TIMEZONE", "Africa/Harare")
 # --- Content & Persona ---
 LLM_MODEL = "gpt-3.5-turbo"
 LLM_TEMPERATURE = 0.7
+
+# --- Image Generation ---
+IMAGE_MODEL = "black-forest-labs/flux-dev"
+IMAGE_GENERATION_ENABLED = os.getenv("IMAGE_GENERATION_ENABLED", "true").lower() == "true"
+IMAGE_GENERATION_PROBABILITY = float(os.getenv("IMAGE_GENERATION_PROBABILITY", "0.99"))  # 30% chance for original posts
 
 # As per your spec, for the persona
 SYSTEM_PROMPT = """
