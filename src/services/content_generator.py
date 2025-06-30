@@ -1,13 +1,13 @@
 # src/services/content_generator.py
 from typing import Optional, Tuple
-from clients.db_client import SupabaseClient
+from clients.db_client import PostgresClient
 from clients.llm_client import LLMClient
 import config
 import utils
 import random
 
 class ContentGenerator:
-    def __init__(self, db_client: SupabaseClient, llm_client: LLMClient):
+    def __init__(self, db_client: PostgresClient, llm_client: LLMClient):
         self.db_client = db_client
         self.llm_client = llm_client
 

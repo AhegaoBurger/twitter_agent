@@ -1,5 +1,5 @@
 # src/bot.py
-from clients.db_client import SupabaseClient
+from clients.db_client import PostgresClient
 from clients.twitter_client import TwitterClient
 from clients.llm_client import LLMClient
 from services.news_monitor import NewsMonitor
@@ -11,7 +11,7 @@ import utils
 
 class CecilDAOBot:
     def __init__(self):
-        self.db_client = SupabaseClient()
+        self.db_client = PostgresClient()
         self.twitter_client = TwitterClient()
         self.llm_client = LLMClient()
         self.news_monitor = NewsMonitor(self.db_client)

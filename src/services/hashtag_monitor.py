@@ -1,12 +1,12 @@
 # src/services/hashtag_monitor.py
 from clients.twitter_client import TwitterClient
-from clients.db_client import SupabaseClient
+from clients.db_client import PostgresClient
 from clients.llm_client import LLMClient
 import config
 import random
 
 class HashtagMonitor:
-    def __init__(self, db_client: SupabaseClient, twitter_client: TwitterClient, llm_client: LLMClient):
+    def __init__(self, db_client: PostgresClient, twitter_client: TwitterClient, llm_client: LLMClient):
         self.db_client = db_client
         self.twitter_client = twitter_client
         self.llm_client = llm_client

@@ -1,11 +1,11 @@
 # src/services/news_monitor.py
 import feedparser
-from clients.db_client import SupabaseClient
+from clients.db_client import PostgresClient
 import config
 import utils
 
 class NewsMonitor:
-    def __init__(self, db_client: SupabaseClient):
+    def __init__(self, db_client: PostgresClient):
         self.db_client = db_client
 
     def _score_relevance(self, text: str) -> int:

@@ -35,15 +35,17 @@ REPLICATE_API_TOKEN = os.getenv("REPLICATE_API_TOKEN")
 if not REPLICATE_API_TOKEN:
     raise ValueError("Missing required REPLICATE_API_TOKEN")
 
-# --- Supabase DB ---
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+# --- PostgreSQL DB ---
+DB_URL = os.getenv("DB_URL")
+USER = os.getenv("user")
+PASSWORD = os.getenv("password")
+HOST = os.getenv("host")
+PORT = os.getenv("port")
+DBNAME = os.getenv("dbname")
 
-# Validate required Supabase credentials
-if not SUPABASE_URL:
-    raise ValueError("Missing required SUPABASE_URL")
-if not SUPABASE_KEY:
-    raise ValueError("Missing required SUPABASE_KEY")
+# Validate required DB credentials
+if not DB_URL:
+    raise ValueError("Missing required DB_URL")
 
 # --- Bot Settings ---
 BOT_ENABLED = os.getenv("BOT_ENABLED", "true").lower() == "true"
