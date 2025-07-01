@@ -19,7 +19,8 @@ class LLMClient:
 
 
         self.llm = ChatOpenAI(
-            model="google/gemini-2.5-flash-preview-05-20",
+            model=config.LLM_MODEL,
+            temperature=config.LLM_TEMPERATURE,
             base_url=config.REQUESTY_BASE_URL,
             api_key=SecretStr(config.REQUESTY_API_KEY) if config.REQUESTY_API_KEY else None,
         )

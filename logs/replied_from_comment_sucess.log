@@ -1,0 +1,26 @@
+(posting) artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Scheduler started. First cycle will run immediately.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+Parsing RSS feed https://panthera.org/feed/ for Panthera...
+Parsing RSS feed https://www.worldwildlife.org/species/lion/feed for WWF Lions...
+Parsing RSS feed https://www.awf.org/feed for AWF...
+Parsing RSS feed https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US%3Aen&oc=11&q=lion+conservation+zimbabwe for Google News...
+--- Starting Mention Processing ---
+Processing mention 1939673447564718389 from @1356164186204753923
+Posted reply to 1939673447564718389. New tweet ID: 1940013339460899067
+--- Finished Mention Processing ---
+--- Starting Original Content Generation ---
+Generating post from news signal ID 26: Cecil the Lion -- Zimbabwe Conservation Group to Dentist: Here's the Drill ... - TMZ
+Generating image with prompt: Photorealistic, powerful male lion, cubs, golden hour, vast Hwange National Park savanna, Zimbabwe.
+Generated image URL: https://replicate.delivery/xezq/3thUtmeZDerRv0jB8CJ3bUtTPLxMe8nsDYMoIiCUhLpFfeinC/out-0.jpg
+Posting tweet with generated image: https://replicate.delivery/xezq/3thUtmeZDerRv0jB8CJ3bUtTPLxMe8nsDYMoIiCUhLpFfeinC/out-0.jpg
+Downloading image from: https://replicate.delivery/xezq/3thUtmeZDerRv0jB8CJ3bUtTPLxMe8nsDYMoIiCUhLpFfeinC/out-0.jpg
+Uploaded image with media ID: 1940013392820838400
+Error posting tweet with image: 403 Forbidden
+You are not permitted to perform this action.
+--- Finished Original Content Generation ---
+--- Cycle Finished ---
+Cycle finished.

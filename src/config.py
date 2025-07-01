@@ -54,7 +54,7 @@ MAX_REPLIES_PER_CYCLE = int(os.getenv("MAX_REPLIES_PER_CYCLE", 10))
 TIMEZONE = os.getenv("TIMEZONE", "Africa/Harare")
 
 # --- Content & Persona ---
-LLM_MODEL = "gpt-3.5-turbo"
+LLM_MODEL = "google/gemini-2.5-flash"
 LLM_TEMPERATURE = 0.7
 
 # --- Image Generation ---
@@ -85,6 +85,7 @@ NEWS_RSS_SOURCES = {
     "Panthera": "https://panthera.org/feed/",
     "WWF Lions": "https://www.worldwildlife.org/species/lion/feed",
     "AWF": "https://www.awf.org/feed",
+    "Google News": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US%3Aen&oc=11&q=lion+conservation+zimbabwe",
     # Add Google News RSS link here. You can create one via news.google.com
     # Example: "Google News": "https://news.google.com/rss/search?q=lion+conservation+zimbabwe..."
 }

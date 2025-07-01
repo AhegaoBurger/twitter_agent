@@ -23,6 +23,7 @@ class NewsMonitor:
         for source, url in config.NEWS_RSS_SOURCES.items():
             try:
                 feed = feedparser.parse(url)
+                print(f"Parsing RSS feed {url} for {source}...")
                 for entry in feed.entries:
                     title = str(getattr(entry, 'title', ''))
                     link = str(getattr(entry, 'link', ''))

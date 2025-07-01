@@ -9,7 +9,7 @@ A Twitter AI bot that embodies "The Spirit of Cecil's Legacy" to promote lion co
 ### Technology Stack
 - **Language**: Python 3.11+
 - **Database**: Supabase (PostgreSQL)
-- **LLM Framework**: LangChain + OpenAI GPT-3.5-turbo
+- **LLM Framework**: LangChain + Google Gemini 2.5 flash
 - **Twitter API**: v2 with OAuth 2.0
 - **Deployment**: Docker containers
 - **Scheduler**: APScheduler (5-minute intervals)
