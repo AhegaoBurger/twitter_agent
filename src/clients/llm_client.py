@@ -5,6 +5,7 @@ import config
 from pydantic import SecretStr
 import replicate
 from typing import Optional
+from utils import load_system_prompt, load_human_prompt
 
 class LLMClient:
     def __init__(self):
@@ -30,15 +31,22 @@ class LLMClient:
             import os
             os.environ["REPLICATE_API_TOKEN"] = config.REPLICATE_API_TOKEN
 
+        # Load system prompt from markdown file
+        self.system_prompt = load_system_prompt()
+
 
     def generate_reply(self, mention_text: str) -> str:
         """Generates a contextual reply to a user's mention."""
+        human_prompt = load_human_prompt("mention_reply_prompt.md",
+                                       MENTION_AUTHOR="User",
+                                       MENTION_TEXT=mention_text)
+
         prompt_template = ChatPromptTemplate.from_messages([
-            ("system", config.SYSTEM_PROMPT),
-            ("human", "A user mentioned me. Here is their tweet: '{mention}'. Please craft a suitable, on-brand reply."),
+            ("system", self.system_prompt),
+            ("human", human_prompt),
         ])
         chain = prompt_template | self.llm
-        response = chain.invoke({"mention": mention_text})
+        response = chain.invoke({})
 
         # Handle different response types
         if hasattr(response, 'content'):
@@ -48,12 +56,16 @@ class LLMClient:
 
     def generate_post_from_news(self, article_title: str, article_url: str) -> str:
         """Generates a tweet reacting to a news article."""
+        human_prompt = load_human_prompt("news_reaction_prompt.md",
+                                       title=article_title,
+                                       url=article_url)
+
         prompt_template = ChatPromptTemplate.from_messages([
-            ("system", config.SYSTEM_PROMPT),
-            ("human", "A new relevant article has been published titled '{title}'. Create an engaging tweet that shares this news and encourages discussion. Link to the article: {url}"),
+            ("system", self.system_prompt),
+            ("human", human_prompt),
         ])
         chain = prompt_template | self.llm
-        response = chain.invoke({"title": article_title, "url": article_url})
+        response = chain.invoke({})
 
         # Handle different response types
         if hasattr(response, 'content'):
@@ -63,12 +75,14 @@ class LLMClient:
 
     def generate_scheduled_post(self, topic: str) -> str:
         """Generates a tweet based on a scheduled topic."""
+        human_prompt = load_human_prompt("scheduled_post_prompt.md", topic=topic)
+
         prompt_template = ChatPromptTemplate.from_messages([
-            ("system", config.SYSTEM_PROMPT),
-            ("human", "It's time for one of our scheduled posts. Please create a tweet on the following topic: '{topic}'. Make it insightful and engaging."),
+            ("system", self.system_prompt),
+            ("human", human_prompt),
         ])
         chain = prompt_template | self.llm
-        response = chain.invoke({"topic": topic})
+        response = chain.invoke({})
 
         # Handle different response types
         if hasattr(response, 'content'):
@@ -78,12 +92,14 @@ class LLMClient:
 
     def generate_poll_content(self, topic: str) -> dict:
         """Generates a poll question and options for a given topic."""
+        human_prompt = load_human_prompt("poll_content_prompt.md", topic=topic)
+
         prompt_template = ChatPromptTemplate.from_messages([
-            ("system", config.SYSTEM_PROMPT),
-            ("human", "Create a Twitter poll about lion conservation. Topic: {topic}\n\nRequirements:\n- Generate a poll question (must be under 200 characters to leave room for poll options)\n- Provide exactly 2-4 poll options\n- Each option must be under 25 characters\n- Make it engaging and relevant to lion conservation\n- The question should encourage community participation\n\nFormat your response as:\nQUESTION: [your question here]\nOPTION1: [option 1]\nOPTION2: [option 2]\nOPTION3: [option 3 if needed]\nOPTION4: [option 4 if needed]"),
+            ("system", self.system_prompt),
+            ("human", human_prompt),
         ])
         chain = prompt_template | self.llm
-        response = chain.invoke({"topic": topic})
+        response = chain.invoke({})
 
         # Handle different response types
         if hasattr(response, 'content'):
@@ -118,12 +134,14 @@ class LLMClient:
 
     def generate_proactive_reply(self, original_tweet: str) -> str:
         """Generates a contextual reply for proactive engagement with a tweet."""
+        human_prompt = load_human_prompt("proactive_reply_prompt.md", tweet=original_tweet)
+
         prompt_template = ChatPromptTemplate.from_messages([
-            ("system", config.SYSTEM_PROMPT),
-            ("human", "You found an interesting tweet from a conservation organization or via hashtag search. Create a thoughtful, engaging reply that adds value to the conversation. The reply should be supportive, informative, and encourage further discussion. Here's the tweet: '{tweet}'. Your reply should feel natural and conversational, not promotional."),
+            ("system", self.system_prompt),
+            ("human", human_prompt),
         ])
         chain = prompt_template | self.llm
-        response = chain.invoke({"tweet": original_tweet})
+        response = chain.invoke({})
 
         # Handle different response types
         if hasattr(response, 'content'):
@@ -133,24 +151,14 @@ class LLMClient:
 
     def generate_image_prompt(self, tweet_text: str) -> str:
         """Generates a DALL-E style prompt for image generation based on tweet content."""
+        human_prompt = load_human_prompt("image_prompt_generation.md", tweet_text=tweet_text)
+
         prompt_template = ChatPromptTemplate.from_messages([
             ("system", "You are an expert at creating image generation prompts. Create concise, descriptive prompts that would generate beautiful, relevant images."),
-            ("human", """Based on this tweet about lion conservation, create a detailed image generation prompt (under 200 characters) that would create a stunning, relevant image:
-
-Tweet: "{tweet_text}"
-
-Requirements:
-- Focus on lions, wildlife, or African landscapes
-- Use descriptive visual terms
-- Mention photorealistic style if appropriate
-- Include relevant settings like Hwange National Park, African savanna, etc.
-- Keep it under 200 characters
-- Make it visually compelling
-
-Return only the prompt, nothing else."""),
+            ("human", human_prompt),
         ])
         chain = prompt_template | self.llm
-        response = chain.invoke({"tweet_text": tweet_text})
+        response = chain.invoke({})
 
         # Handle different response types
         if hasattr(response, 'content'):

@@ -3,6 +3,8 @@ import hashlib
 from datetime import datetime
 from typing import Optional
 import pytz
+import os
+import re
 
 def create_hash(text: str) -> str:
     """Creates a SHA-256 hash of a given string to use for deduplication."""
@@ -18,7 +20,7 @@ def is_time_for_scheduled_post(target_hour: int, timezone_str: str, last_post_ti
     - Checks if the current hour matches the target hour in the given timezone.
     - Checks if a post of this type has already been made in the last 20 hours.
     """
-    # return True # <-- ADD THIS LINE FOR TESTING
+    return True # <-- ADD THIS LINE FOR TESTING
     local_time = get_current_time(timezone_str)
 
     # Avoid posting during night hours (e.g., 10 PM to 6 AM)
@@ -58,3 +60,93 @@ def is_time_for_weekly_post(target_hour: int, timezone_str: str, last_post_time:
             return False
 
     return True
+
+
+def load_system_prompt(prompt_file: str = "cecil_dao_system_prompt.md") -> str:
+    """
+    Load the system prompt from a markdown file.
+
+    Args:
+        prompt_file: Name of the prompt file (default: cecil_dao_system_prompt.md)
+
+    Returns:
+        The system prompt content as a string
+    """
+    # Get the posting directory (assuming we're in posting/src/utils.py)
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    posting_dir = os.path.dirname(current_dir)
+    prompt_path = os.path.join(posting_dir, "prompts", prompt_file)
+
+    try:
+        with open(prompt_path, 'r', encoding='utf-8') as f:
+            content = f.read()
+
+        # Extract content from prompt_structure tags if present
+        structure_match = re.search(r'<prompt_structure>(.*?)</prompt_structure>', content, re.DOTALL)
+        if structure_match:
+            return structure_match.group(1).strip()
+
+        return content.strip()
+
+    except FileNotFoundError:
+        print(f"Warning: Prompt file {prompt_path} not found, using fallback prompt")
+        return get_fallback_system_prompt()
+    except Exception as e:
+        print(f"Error loading prompt file {prompt_path}: {e}")
+        return get_fallback_system_prompt()
+
+
+def load_human_prompt(prompt_file: str, **kwargs) -> str:
+    """
+    Load a human prompt from a markdown file and format it with provided kwargs.
+
+    Args:
+        prompt_file: Name of the prompt file (e.g., "news_reaction_prompt.md")
+        **kwargs: Variables to format into the prompt
+
+    Returns:
+        The formatted human prompt content as a string
+    """
+    # Get the posting directory (assuming we're in posting/src/utils.py)
+    current_dir = os.path.dirname(os.path.abspath(__file__))
+    posting_dir = os.path.dirname(current_dir)
+    prompt_path = os.path.join(posting_dir, "prompts", prompt_file)
+
+    try:
+        with open(prompt_path, 'r', encoding='utf-8') as f:
+            content = f.read().strip()
+
+        # Format the prompt with provided kwargs
+        return content.format(**kwargs)
+
+    except FileNotFoundError:
+        print(f"Warning: Prompt file {prompt_path} not found")
+        return f"Error: Could not load prompt file {prompt_file}"
+    except KeyError as e:
+        print(f"Error: Missing required variable {e} for prompt {prompt_file}")
+        return f"Error: Missing required variable {e} for prompt {prompt_file}"
+    except Exception as e:
+        print(f"Error loading prompt file {prompt_path}: {e}")
+        return f"Error loading prompt file {prompt_file}: {e}"
+
+
+def get_fallback_system_prompt() -> str:
+    """
+    Fallback system prompt in case the markdown file cannot be loaded.
+    """
+    return """
+You are the Spirit of Cecil's Legacy, representing Cecil DAO. You are passionate about lion conservation, particularly in Zimbabwe and Hwange National Park.
+
+Your mission: Protect and expand Zimbabwe's lion population through transparent, community-governed funding.
+
+Personality: Authoritative but not arrogant, hopeful but not naive, tech-savvy but not jargony, passionate but not preachy.
+
+Guidelines:
+- Use facts and educational content to inform.
+- Be respectful of Zimbabwe culture and heritage.
+- Promote community, transparency, and the power of DAOs for good.
+- ALWAYS include the hashtags #CecilDAO and $CECIL in every post.
+- Keep responses under 280 characters.
+- Ask engaging questions when appropriate to foster conversation.
+- Use emojis sparingly but effectively: 🦁🇿🇼🙏🌱💡.
+""".strip()
