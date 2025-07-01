@@ -1,0 +1,54 @@
+(posting) artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Scheduler started. First cycle will run immediately.
+Starting new cycle...
+Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
+Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
+Checking for news signals...
+Parsing RSS feed https://panthera.org/feed/ for Panthera...
+Parsing RSS feed https://www.worldwildlife.org/species/lion/feed for WWF Lions...
+Parsing RSS feed https://www.awf.org/feed for AWF...
+Parsing RSS feed https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US%3Aen&oc=11&q=lion+conservation+zimbabwe for Google News...
+Found relevant article from Google News: 'Zimbabwe investigates lion poaching in largest game park - Down To Earth' (Score: 7)
+Found relevant article from Google News: 'Lions beheaded in suspected ritual-use poaching incident in Zimbabwe park - News24' (Score: 7)
+Found relevant article from Google News: 'Is Zimbabwe’s Lion Encounter a Misdirected Conservation Program? - Matador Network' (Score: 7)
+Found relevant article from Google News: 'Lion Conservation at Odds with Zimbabwe’s Villagers - IDN-InDepthNews' (Score: 7)
+Found relevant article from Google News: 'Why killing lions like Cecil may actually be good for conservation - The Conversation' (Score: 8)
+Found relevant article from Google News: 'What Cecil the lion means to Zimbabwe - BBC' (Score: 8)
+Found relevant article from Google News: 'American Faces Poaching Charge in Popular Zimbabwe Lion's Death - VOA - Voice of America English News' (Score: 7)
+Found relevant article from Google News: 'Cecil the Lion: 'Knee-Jerk' Reaction May Hurt Wildlife, Zimbabwe Guide Says - NBC News' (Score: 9)
+Found relevant article from Google News: 'Cecil the lion illegally poached by American hunter in Zimbabwe, groups say - CBS News' (Score: 8)
+Found relevant article from Google News: 'Outcry for Cecil the Lion Could Undercut Conservation Efforts (Published 2015) - The New York Times' (Score: 7)
+Found relevant article from Google News: 'The debate over Cecil the lion should be about conservation, not hunting - The Conversation' (Score: 7)
+Found relevant article from Google News: 'Zimbabwean Wildlife Authority: Jericho the Lion Is Alive, Not Cecil’s Brother - ABC News - Breaking News, Latest News and Videos' (Score: 9)
+Found relevant article from Google News: 'Cecil the lion’s son Xanda also shot dead in Zimbabwe - University of Oxford' (Score: 8)
+Found relevant article from Google News: 'Zimbabwe's 'iconic' lion Cecil killed by hunter - BBC' (Score: 8)
+Found relevant article from Google News: 'Zimbabwe 'seeks lion Cecil's killer' Walter Palmer from US - BBC' (Score: 8)
+Found relevant article from Google News: 'Cecil Summit another key milestone in the lion conservation movement - University of Oxford' (Score: 8)
+Found relevant article from Google News: 'In pictures: Zimbabwe's Cecil the lion - BBC' (Score: 8)
+Found relevant article from Google News: '‘US hunter’ accused of paying $50,000 to kill Zimbabwe’s Cecil the lion - France 24' (Score: 8)
+Found relevant article from Google News: 'Cecil the lion's cubs most likely killed by rival lion, say conservationists - The Guardian' (Score: 7)
+Found relevant article from Google News: 'Cecil the celebrity lion felled by hunters in Zimbabwe - The Washington Post' (Score: 8)
+Found relevant article from Google News: 'Killer of Cecil the lion was dentist from Minnesota, claim Zimbabwe officials - The Guardian' (Score: 8)
+Found relevant article from Google News: 'Cecil the lion’s legacy: Hwange National Park one year on - The Independent' (Score: 8)
+Found relevant article from Google News: 'Cecil the lion: No charges for Walter Palmer, says Zimbabwe - BBC' (Score: 8)
+Found relevant article from Google News: 'Zimbabwe drops charges against Cecil the lion hunter - BBC' (Score: 8)
+Found relevant article from Google News: 'Cecil the Lion -- Zimbabwe Conservation Group to Dentist: Here's the Drill ... - TMZ' (Score: 10)
+Found relevant article from Google News: 'Cecil the lion: Zimbabwe accuses US tourist Walter James Palmer of killing icon - The Sydney Morning Herald' (Score: 8)
+Found relevant article from Google News: 'Zimbabwe Defends Sport Hunting, Conservation Record, Despite Killing Of Cecil - VOA Zimbabwe' (Score: 8)
+Found relevant article from Google News: 'Conservation Task Force Raising Money For Cecil The Lion Statue - VOA Zimbabwe' (Score: 10)
+Found relevant article from Google News: 'Cecil the lion: a lens on land, wildlife and elite politics - The Zimbabwean' (Score: 9)
+Found relevant article from Google News: 'Zimbabwe group calls for Cecil the lion’s head ‘to be displayed’ - MaltaToday' (Score: 8)
+Found relevant article from Google News: 'Cecil the lion's brother, Jericho, also illegally killed in Zimbabwe - The Whistler Newspaper' (Score: 8)
+--- Starting Mention Processing ---
+No new mentions found.
+--- Starting Original Content Generation ---
+Generating post from news signal ID 88: Cecil the Lion -- Zimbabwe Conservation Group to Dentist: Here's the Drill ... - TMZ
+Generating image with prompt: Majestic male lion, golden hour, Hwange National Park, Zimbabwe. Photorealistic, vast African savanna, vibrant colors, powerful gaze, detailed fur.
+Generated image URL: https://replicate.delivery/xezq/iQZqfJJP7RwNC6ZxL2OGkZQ6OjNH2iXtnsHPcvlrekTfk04pA/out-0.jpg
+Posting tweet with generated image: https://replicate.delivery/xezq/iQZqfJJP7RwNC6ZxL2OGkZQ6OjNH2iXtnsHPcvlrekTfk04pA/out-0.jpg
+Downloading image from: https://replicate.delivery/xezq/iQZqfJJP7RwNC6ZxL2OGkZQ6OjNH2iXtnsHPcvlrekTfk04pA/out-0.jpg
+Uploaded image with media ID: 1940057135531827200
+Posted tweet with image. ID: 1940057137977123255
+--- Finished Original Content Generation ---
+--- Cycle Finished ---
+Cycle finished.
