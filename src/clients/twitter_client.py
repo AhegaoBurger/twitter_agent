@@ -4,6 +4,8 @@ from typing import List, Optional, Any
 import config
 import requests
 import io
+import time
+import traceback
 
 class TwitterClient:
     def __init__(self):
@@ -15,6 +17,18 @@ class TwitterClient:
             access_token_secret=config.TWITTER_ACCESS_TOKEN_SECRET,
             wait_on_rate_limit=True # Automatically wait if rate limited
         )
+        self.last_request_time = 0
+        self.min_request_interval = 2  # Minimum seconds between requests
+
+    def _rate_limit_wait(self):
+        """Ensure minimum time between requests."""
+        current_time = time.time()
+        elapsed = current_time - self.last_request_time
+        if elapsed < self.min_request_interval:
+            wait_time = self.min_request_interval - elapsed
+            print(f"Rate limiting: waiting {wait_time:.2f} seconds")
+            time.sleep(wait_time)
+        self.last_request_time = time.time()
 
     def get_mentions(self, since_id: Optional[str] = None) -> Optional[List[tweepy.Tweet]]:
         """
@@ -22,6 +36,7 @@ class TwitterClient:
         Uses `since_id` to only get tweets newer than the last processed one.
         """
         try:
+            self._rate_limit_wait()
             mentions = self.client.get_users_mentions(
                 id=config.TWITTER_BOT_USER_ID,
                 since_id=since_id,
@@ -31,11 +46,13 @@ class TwitterClient:
             return getattr(mentions, 'data', None) if mentions else None
         except Exception as e:
             print(f"Error fetching mentions: {e}")
+            traceback.print_exc()
             return None
 
     def post_reply(self, text: str, reply_to_id: str) -> Optional[Any]:
         """Posts a tweet as a reply to a specific tweet."""
         try:
+            self._rate_limit_wait()
             response = self.client.create_tweet(text=text, in_reply_to_tweet_id=reply_to_id)
             if response and hasattr(response, 'data') and getattr(response, 'data', None):
                 tweet_data = getattr(response, 'data', {})
@@ -44,11 +61,13 @@ class TwitterClient:
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting reply: {e}")
+            traceback.print_exc()
             return None
 
     def post_tweet(self, text: str) -> Optional[Any]:
         """Posts a new, original tweet."""
         try:
+            self._rate_limit_wait()
             response = self.client.create_tweet(text=text)
             if response and hasattr(response, 'data') and getattr(response, 'data', None):
                 tweet_data = getattr(response, 'data', {})
@@ -57,6 +76,7 @@ class TwitterClient:
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting tweet: {e}")
+            traceback.print_exc()
             return None
 
     def post_tweet_with_image(self, text: str, image_url: str) -> Optional[Any]:
@@ -64,7 +84,7 @@ class TwitterClient:
         try:
             # Download the image from the URL
             print(f"Downloading image from: {image_url}")
-            image_response = requests.get(image_url)
+            image_response = requests.get(image_url, timeout=30)
             image_response.raise_for_status()
 
             # Create a file-like object from the image data
@@ -80,6 +100,7 @@ class TwitterClient:
             print(f"Uploaded image with media ID: {media.media_id}")
 
             # Post the tweet with the image using v2 API
+            self._rate_limit_wait()
             response = self.client.create_tweet(text=text, media_ids=[media.media_id])
 
             if response and hasattr(response, 'data') and getattr(response, 'data', None):
@@ -90,12 +111,15 @@ class TwitterClient:
 
         except requests.RequestException as e:
             print(f"Error downloading image: {e}")
+            traceback.print_exc()
             return None
         except tweepy.TweepyException as e:
             print(f"Error posting tweet with image: {e}")
+            traceback.print_exc()
             return None
         except Exception as e:
             print(f"Unexpected error posting tweet with image: {e}")
+            traceback.print_exc()
             return None
 
     def post_poll(self, question: str, options: List[str], duration_minutes: int = 1440) -> Optional[Any]:
@@ -119,6 +143,7 @@ class TwitterClient:
                     print(f"Error: Poll option {i+1} is too long ({len(option)} chars): {option}")
                     return None
 
+            self._rate_limit_wait()
             response = self.client.create_tweet(
                 text=question,
                 poll_options=options,
@@ -132,6 +157,7 @@ class TwitterClient:
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting poll: {e}")
+            traceback.print_exc()
             return None
 
     def get_followed_accounts(self) -> Optional[List[tweepy.User]]:
@@ -184,4 +210,63 @@ class TwitterClient:
             return getattr(tweets, 'data', None) if tweets else None
         except Exception as e:
             print(f"Error searching tweets with query '{query}': {e}")
+            return None
+
+    def post_thread(self, tweets: List[str]) -> Optional[List[Any]]:
+        """
+        Posts a series of tweets as a thread.
+
+        Args:
+            tweets: List of tweet texts to post as a thread
+
+        Returns:
+            List of tweet responses or None if error
+        """
+        if not tweets:
+            print("Error: No tweets provided for thread")
+            return None
+
+        try:
+            responses = []
+            previous_tweet_id = None
+
+            for i, tweet_text in enumerate(tweets):
+                if len(tweet_text) > 280:
+                    print(f"Error: Tweet {i+1} is too long ({len(tweet_text)} chars): {tweet_text[:50]}...")
+                    continue
+
+                if previous_tweet_id is None:
+                    # First tweet in the thread
+                    self._rate_limit_wait()
+                    response = self.client.create_tweet(text=tweet_text)
+                else:
+                    # Reply to the previous tweet
+                    self._rate_limit_wait()
+                    response = self.client.create_tweet(
+                        text=tweet_text,
+                        in_reply_to_tweet_id=previous_tweet_id
+                    )
+
+                if response and hasattr(response, 'data') and getattr(response, 'data', None):
+                    tweet_data = getattr(response, 'data', {})
+                    if isinstance(tweet_data, dict) and 'id' in tweet_data:
+                        previous_tweet_id = tweet_data['id']
+                        responses.append(response)
+                        print(f"Posted thread tweet {i+1}/{len(tweets)}. ID: {tweet_data['id']}")
+                    else:
+                        print(f"Error: Invalid response format for tweet {i+1}")
+                        break
+                else:
+                    print(f"Error: Failed to post tweet {i+1}")
+                    break
+
+            if responses:
+                print(f"Successfully posted thread with {len(responses)} tweets")
+                return responses
+            else:
+                print("Failed to post any tweets in thread")
+                return None
+
+        except tweepy.TweepyException as e:
+            print(f"Error posting thread: {e}")
             return None

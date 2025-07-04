@@ -1,11 +1,16 @@
 # Cecil DAO Twitter Bot
 
-A Twitter AI bot that embodies "The Spirit of Cecil's Legacy" to promote lion conservation, particularly focused on Zimbabwe and Hwange National Park. The bot operates on a 5-minute timer cycle, replies to mentions, and generates 5-10 original posts daily based on conservation news signals.
+A Twitter AI bot that embodies "The Spirit of Cecil's Legacy" to promote lion
+conservation, particularly focused on Zimbabwe and Hwange National Park. The bot
+operates on a 5-minute timer cycle, replies to mentions, and generates 5-10
+original posts daily based on conservation news signals.
 
 ## Features
 
-- **Automated Mention Replies**: Responds to Twitter mentions within 5-minute cycles
-- **Original Content Generation**: Creates 5-10 educational posts daily based on news signals
+- **Automated Mention Replies**: Responds to Twitter mentions within 5-minute
+  cycles
+- **Original Content Generation**: Creates 5-10 educational posts daily based on
+  news signals
 - **News Signal Integration**: Monitors RSS feeds for lion conservation news
 - **Deduplication System**: Prevents duplicate posts and replies
 - **Rate Limiting**: Respects Twitter API limits with built-in safety measures
@@ -22,7 +27,8 @@ cp .env.example .env
 
 Edit `.env` with your actual values:
 
-- **Twitter API**: Get credentials from [Twitter Developer Portal](https://developer.twitter.com/)
+- **Twitter API**: Get credentials from
+  [Twitter Developer Portal](https://developer.twitter.com/)
 - **Requesty API**: Get your API key from [Requesty](https://requesty.ai/)
 - **Supabase**: Create a project at [Supabase](https://supabase.com/)
 
@@ -118,7 +124,8 @@ docker-compose down
 
 ### Bot Behavior
 
-- **Cycle Interval**: Runs every 5 minutes by default (configurable via `CYCLE_INTERVAL_MINUTES`)
+- **Cycle Interval**: Runs every 5 minutes by default (configurable via
+  `CYCLE_INTERVAL_MINUTES`)
 - **Reply Limits**: Max 10 replies per cycle to respect Twitter rate limits
 - **Post Frequency**: 5-10 original posts per day, avoiding Zimbabwe night hours
 - **Timezone**: Respects Africa/Harare timezone for scheduling
@@ -176,14 +183,27 @@ The bot logs all activities to the console. Key log messages include:
 
 ### Common Issues
 
-1. **Rate Limiting**: The bot automatically handles Twitter rate limits with exponential backoff
-2. **Missing Environment Variables**: Ensure all required variables are set in `.env`
+1. **Rate Limiting**: The bot automatically handles Twitter rate limits with
+   exponential backoff
+2. **Missing Environment Variables**: Ensure all required variables are set in
+   `.env`
 3. **Database Connection**: Verify Supabase credentials and table setup
 4. **LLM API Errors**: Check Requesty API key and base URL
+5. **Twitter 403 Forbidden Error**:
+   - Ensure your Twitter app has **"Read and Write"** permissions (not just
+     "Read")
+   - Go to
+     [Twitter Developer Portal](https://developer.twitter.com/en/portal/dashboard)
+   - Navigate to your app's "User authentication settings"
+   - Set "App permissions" to "Read and write"
+   - **Important**: After changing permissions, regenerate your Access Token and
+     Access Token Secret
+   - Update the new tokens in your `.env` file
 
 ### Emergency Stop
 
-Set `BOT_ENABLED=false` in your environment to disable the bot without stopping the process.
+Set `BOT_ENABLED=false` in your environment to disable the bot without stopping
+the process.
 
 ## Development
 

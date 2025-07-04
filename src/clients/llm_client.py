@@ -214,3 +214,40 @@ class LLMClient:
         except Exception as e:
             print(f"Error generating image: {e}")
             return None
+
+    def generate_thread(self, topic: str) -> list:
+        """Generates a threaded series of tweets about a complex topic."""
+        human_prompt = load_human_prompt("thread_post_prompt.md", INPUT_SIGNAL=topic)
+
+        prompt_template = ChatPromptTemplate.from_messages([
+            ("system", self.system_prompt),
+            ("human", human_prompt),
+        ])
+        chain = prompt_template | self.llm
+        response = chain.invoke({})
+
+        # Handle different response types
+        if hasattr(response, 'content'):
+            content = response.content
+            content = content if isinstance(content, str) else str(content)
+        else:
+            content = str(response)
+
+        # Parse the response to extract individual tweets
+        lines = content.strip().split('\n')
+        tweets = []
+
+        for line in lines:
+            line = line.strip()
+            # Look for numbered lines (1., 2., etc.)
+            if line and len(line) > 3 and line[0].isdigit() and line[1] == '.':
+                # Extract the tweet text after the number
+                tweet_text = line[3:].strip()  # Remove "1. " or "2. " etc.
+                if tweet_text and len(tweet_text) <= 280:
+                    tweets.append(tweet_text)
+
+        # Fallback: if no valid tweets found, create a simple single tweet
+        if not tweets:
+            tweets = [f"Let's talk about {topic}! 🧵 This is an important topic for lion conservation. $CECIL"]
+
+        return tweets

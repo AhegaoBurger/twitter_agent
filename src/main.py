@@ -1,17 +1,73 @@
 from apscheduler.schedulers.blocking import BlockingScheduler
+from apscheduler.jobstores.memory import MemoryJobStore
+from apscheduler.executors.pool import ThreadPoolExecutor
 from bot import CecilDAOBot
 from config import CYCLE_INTERVAL_MINUTES
+import time
+import traceback
+import threading
+
+# Global lock to prevent job overlap
+job_running = threading.Lock()
 
 def main_job():
     """The function that the scheduler will run."""
-    print("Starting new cycle...")
-    bot = CecilDAOBot()
-    bot.execute_cycle()
-    print("Cycle finished.")
+    # Try to acquire the lock with a timeout
+    if not job_running.acquire(blocking=False):
+        print("Previous job still running, skipping this execution.")
+        return
+
+    try:
+        print("Starting new cycle...")
+        start_time = time.time()
+
+        bot = CecilDAOBot()
+        bot.execute_cycle()
+
+        elapsed_time = time.time() - start_time
+        print(f"Cycle finished in {elapsed_time:.2f} seconds.")
+
+    except Exception as e:
+        print(f"Error in main job: {e}")
+        traceback.print_exc()
+    finally:
+        # Always release the lock
+        job_running.release()
 
 if __name__ == '__main__':
-    scheduler = BlockingScheduler()
+    # Configure scheduler with limited thread pool
+    jobstores = {
+        'default': MemoryJobStore()
+    }
+    executors = {
+        'default': ThreadPoolExecutor(max_workers=1)  # Only allow 1 job at a time
+    }
+    job_defaults = {
+        'coalesce': True,  # Combine multiple pending executions into one
+        'max_instances': 1,  # Never run more than 1 instance of the job
+        'misfire_grace_time': 30  # Allow 30 seconds of delay before considering a job missed
+    }
+
+    scheduler = BlockingScheduler(
+        jobstores=jobstores,
+        executors=executors,
+        job_defaults=job_defaults
+    )
+
     # Schedule main_job to run every X minutes
-    scheduler.add_job(main_job, 'interval', minutes=CYCLE_INTERVAL_MINUTES)
-    print("Scheduler started. First cycle will run immediately.")
-    scheduler.start() # This starts the blocking scheduler
+    scheduler.add_job(
+        main_job,
+        'interval',
+        minutes=CYCLE_INTERVAL_MINUTES,
+        id='main_job',
+        replace_existing=True
+    )
+
+    print(f"Scheduler started. Running every {CYCLE_INTERVAL_MINUTES} minutes.")
+    print("First cycle will run immediately.")
+
+    try:
+        scheduler.start()
+    except KeyboardInterrupt:
+        print("Scheduler stopped by user.")
+        scheduler.shutdown()

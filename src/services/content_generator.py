@@ -64,6 +64,44 @@ class ContentGenerator:
 
         return None
 
+    def create_thread(self) -> Optional[Tuple[list, str]]:
+        """
+        Checks if it's time for a weekly thread and generates one.
+        Returns (list_of_tweets, post_type) or None.
+        """
+        # Check if it's time for a weekly thread (e.g., every Friday at 3 PM)
+        thread_hour = 15
+        post_type = 'weekly_thread'
+
+        last_thread_time = self.db_client.get_last_post_time_for_type(post_type)
+
+        # Check if it's time for a weekly thread (7 days = 168 hours)
+        if utils.is_time_for_weekly_post(thread_hour, config.TIMEZONE, last_thread_time, 168):
+            print("Generating weekly thread")
+        # if True:
+        #     print("Generating weekly thread (MANUALLY TRIGGERED FOR TESTING)")
+
+            # Complex topics for threads - rotate through them
+            thread_topics = [
+                "the complete story of Cecil the lion and how his death changed conservation forever",
+                "how wildlife corridors work and why they're crucial for lion survival in Zimbabwe",
+                "the role of local communities in wildlife conservation and why their involvement is essential",
+                "how blockchain technology and DAOs are revolutionizing conservation funding transparency",
+                "the complex relationship between tourism, conservation, and local communities in Africa",
+                "understanding human-wildlife conflict and innovative solutions being implemented in Zimbabwe",
+                "the science behind lion pride behavior and what it means for conservation strategies"
+            ]
+
+            # Simple rotation based on week number to vary topics
+            import datetime
+            week_number = datetime.datetime.now().isocalendar()[1]
+            topic = thread_topics[week_number % len(thread_topics)]
+
+            tweets = self.llm_client.generate_thread(topic)
+            return (tweets, post_type)
+
+        return None
+
     def create_poll(self) -> Optional[Tuple[dict, str]]:
         """
         Checks if it's time for a weekly poll and generates one.

@@ -49,8 +49,8 @@ if not DB_URL:
 
 # --- Bot Settings ---
 BOT_ENABLED = os.getenv("BOT_ENABLED", "true").lower() == "true"
-CYCLE_INTERVAL_MINUTES = int(os.getenv("CYCLE_INTERVAL_MINUTES", 5))
-MAX_REPLIES_PER_CYCLE = int(os.getenv("MAX_REPLIES_PER_CYCLE", 10))
+CYCLE_INTERVAL_MINUTES = int(os.getenv("CYCLE_INTERVAL_MINUTES", 5))  # Increased from 5 to 15 minutes
+MAX_REPLIES_PER_CYCLE = int(os.getenv("MAX_REPLIES_PER_CYCLE", 5))  # Reduced from 10 to 5 to avoid rate limits
 TIMEZONE = os.getenv("TIMEZONE", "Africa/Harare")
 
 # --- Content & Persona ---
@@ -60,7 +60,7 @@ LLM_TEMPERATURE = 0.7
 # --- Image Generation ---
 IMAGE_MODEL = "black-forest-labs/flux-dev"
 IMAGE_GENERATION_ENABLED = os.getenv("IMAGE_GENERATION_ENABLED", "true").lower() == "true"
-IMAGE_GENERATION_PROBABILITY = float(os.getenv("IMAGE_GENERATION_PROBABILITY", "0.99"))  # 30% chance for original posts
+IMAGE_GENERATION_PROBABILITY = float(os.getenv("IMAGE_GENERATION_PROBABILITY", "0.3"))  # 30% chance for original posts
 
 # System prompt is now loaded from prompts/cecil_dao_system_prompt.md
 

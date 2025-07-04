@@ -159,3 +159,32 @@ class PostgresClient:
             count = result[0]
             return int(count) if isinstance(count, (int, str)) else 0
         return 0
+
+    def log_thread_post(self, content_hash: str, post_type: str, tweet_ids: list, tweets: list, source_url: Optional[str] = None):
+        """Logs a thread post to the database with all tweet IDs and content."""
+        # Log the main thread entry
+        main_tweet_id = tweet_ids[0] if tweet_ids else None
+        main_content = " | ".join(tweets[:2])  # First two tweets as preview
+
+        query = """
+            INSERT INTO posted_content (content_hash, post_type, tweet_id, content, source_url, posted_at)
+            VALUES (%s, %s, %s, %s, %s, %s)
+        """
+        params = (content_hash, post_type, main_tweet_id, main_content, source_url, datetime.utcnow().isoformat())
+        self._execute_query(query, params)
+
+        # Log each individual tweet in the thread
+        for i, (tweet_id, tweet_content) in enumerate(zip(tweet_ids, tweets)):
+            thread_query = """
+                INSERT INTO posted_content (content_hash, post_type, tweet_id, content, source_url, posted_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """
+            thread_params = (
+                f"{content_hash}_part_{i+1}",
+                f"{post_type}_part",
+                tweet_id,
+                tweet_content,
+                source_url,
+                datetime.utcnow().isoformat()
+            )
+            self._execute_query(thread_query, thread_params)
