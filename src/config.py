@@ -14,8 +14,16 @@ TWITTER_ACCESS_TOKEN_SECRET = os.getenv("TWITTER_ACCESS_TOKEN_SECRET")
 TWITTER_BOT_USER_ID = os.getenv("TWITTER_BOT_USER_ID")
 
 # Validate required Twitter credentials
-if not all([TWITTER_BEARER_TOKEN, TWITTER_API_KEY, TWITTER_API_KEY_SECRET,
-            TWITTER_ACCESS_TOKEN, TWITTER_ACCESS_TOKEN_SECRET, TWITTER_BOT_USER_ID]):
+if not all(
+    [
+        TWITTER_BEARER_TOKEN,
+        TWITTER_API_KEY,
+        TWITTER_API_KEY_SECRET,
+        TWITTER_ACCESS_TOKEN,
+        TWITTER_ACCESS_TOKEN_SECRET,
+        TWITTER_BOT_USER_ID,
+    ]
+):
     raise ValueError("Missing required Twitter API credentials")
 
 # --- Requesty API ---
@@ -37,6 +45,7 @@ if not REPLICATE_API_TOKEN:
 
 # --- PostgreSQL DB ---
 DB_URL = os.getenv("DB_URL")
+USE_DB_URL = os.getenv("USE_DB_URL", "true").lower() == "true"
 USER = os.getenv("user")
 PASSWORD = os.getenv("password")
 HOST = os.getenv("host")
@@ -44,13 +53,21 @@ PORT = os.getenv("port")
 DBNAME = os.getenv("dbname")
 
 # Validate required DB credentials
-if not DB_URL:
-    raise ValueError("Missing required DB_URL")
+if USE_DB_URL and not DB_URL:
+    raise ValueError("USE_DB_URL is enabled but DB_URL is missing")
+if not USE_DB_URL and not all([USER, PASSWORD, HOST, PORT, DBNAME]):
+    raise ValueError(
+        "Individual DB parameters are missing (user, password, host, port, dbname)"
+    )
 
 # --- Bot Settings ---
 BOT_ENABLED = os.getenv("BOT_ENABLED", "true").lower() == "true"
-CYCLE_INTERVAL_MINUTES = int(os.getenv("CYCLE_INTERVAL_MINUTES", 5))  # Increased from 5 to 15 minutes
-MAX_REPLIES_PER_CYCLE = int(os.getenv("MAX_REPLIES_PER_CYCLE", 5))  # Reduced from 10 to 5 to avoid rate limits
+CYCLE_INTERVAL_MINUTES = int(
+    os.getenv("CYCLE_INTERVAL_MINUTES", 5)
+)  # Increased from 5 to 15 minutes
+MAX_REPLIES_PER_CYCLE = int(
+    os.getenv("MAX_REPLIES_PER_CYCLE", 5)
+)  # Reduced from 10 to 5 to avoid rate limits
 TIMEZONE = os.getenv("TIMEZONE", "Africa/Harare")
 
 # --- Content & Persona ---
@@ -59,8 +76,12 @@ LLM_TEMPERATURE = 0.7
 
 # --- Image Generation ---
 IMAGE_MODEL = "black-forest-labs/flux-dev"
-IMAGE_GENERATION_ENABLED = os.getenv("IMAGE_GENERATION_ENABLED", "true").lower() == "true"
-IMAGE_GENERATION_PROBABILITY = float(os.getenv("IMAGE_GENERATION_PROBABILITY", "0.3"))  # 30% chance for original posts
+IMAGE_GENERATION_ENABLED = (
+    os.getenv("IMAGE_GENERATION_ENABLED", "true").lower() == "true"
+)
+IMAGE_GENERATION_PROBABILITY = float(
+    os.getenv("IMAGE_GENERATION_PROBABILITY", "0.3")
+)  # 30% chance for original posts
 
 # System prompt is now loaded from prompts/cecil_dao_system_prompt.md
 
@@ -75,12 +96,19 @@ NEWS_RSS_SOURCES = {
 }
 
 NEWS_KEYWORDS_PRIORITY = {
-    'cecil': 3, 'hwange': 3, 'zimbabwe': 3,
-    'lion': 2, 'conservation': 2, 'panthera': 2,
-    'human-wildlife conflict': 2, 'poaching': 2,
-    'awf': 1, 'wwf': 1, 'wildlife': 1,
+    "cecil": 3,
+    "hwange": 3,
+    "zimbabwe": 3,
+    "lion": 2,
+    "conservation": 2,
+    "panthera": 2,
+    "human-wildlife conflict": 2,
+    "poaching": 2,
+    "awf": 1,
+    "wwf": 1,
+    "wildlife": 1,
 }
-NEWS_RELEVANCE_THRESHOLD = 7 # Score of 7+ is considered high-scoring
+NEWS_RELEVANCE_THRESHOLD = 7  # Score of 7+ is considered high-scoring
 
 # --- Proactive Engagement Settings ---
 # Accounts to monitor for timeline engagement (User IDs)

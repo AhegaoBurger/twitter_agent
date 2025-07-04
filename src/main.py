@@ -10,6 +10,7 @@ import threading
 # Global lock to prevent job overlap
 job_running = threading.Lock()
 
+
 def main_job():
     """The function that the scheduler will run."""
     # Try to acquire the lock with a timeout
@@ -34,33 +35,30 @@ def main_job():
         # Always release the lock
         job_running.release()
 
-if __name__ == '__main__':
+
+if __name__ == "__main__":
     # Configure scheduler with limited thread pool
-    jobstores = {
-        'default': MemoryJobStore()
-    }
+    jobstores = {"default": MemoryJobStore()}
     executors = {
-        'default': ThreadPoolExecutor(max_workers=1)  # Only allow 1 job at a time
+        "default": ThreadPoolExecutor(max_workers=1)  # Only allow 1 job at a time
     }
     job_defaults = {
-        'coalesce': True,  # Combine multiple pending executions into one
-        'max_instances': 1,  # Never run more than 1 instance of the job
-        'misfire_grace_time': 30  # Allow 30 seconds of delay before considering a job missed
+        "coalesce": True,  # Combine multiple pending executions into one
+        "max_instances": 1,  # Never run more than 1 instance of the job
+        "misfire_grace_time": 30,  # Allow 30 seconds of delay before considering a job missed
     }
 
     scheduler = BlockingScheduler(
-        jobstores=jobstores,
-        executors=executors,
-        job_defaults=job_defaults
+        jobstores=jobstores, executors=executors, job_defaults=job_defaults
     )
 
     # Schedule main_job to run every X minutes
     scheduler.add_job(
         main_job,
-        'interval',
+        "interval",
         minutes=CYCLE_INTERVAL_MINUTES,
-        id='main_job',
-        replace_existing=True
+        id="main_job",
+        replace_existing=True,
     )
 
     print(f"Scheduler started. Running every {CYCLE_INTERVAL_MINUTES} minutes.")

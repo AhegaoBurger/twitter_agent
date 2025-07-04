@@ -10,6 +10,8 @@ import config
 import utils
 import time
 import traceback
+from typing import List
+
 
 class CecilDAOBot:
     def __init__(self):
@@ -18,8 +20,12 @@ class CecilDAOBot:
         self.llm_client = LLMClient()
         self.news_monitor = NewsMonitor(self.db_client)
         self.content_generator = ContentGenerator(self.db_client, self.llm_client)
-        self.timeline_monitor = TimelineMonitor(self.db_client, self.twitter_client, self.llm_client)
-        self.hashtag_monitor = HashtagMonitor(self.db_client, self.twitter_client, self.llm_client)
+        self.timeline_monitor = TimelineMonitor(
+            self.db_client, self.twitter_client, self.llm_client
+        )
+        self.hashtag_monitor = HashtagMonitor(
+            self.db_client, self.twitter_client, self.llm_client
+        )
 
     def _process_mentions(self):
         """Handle mention replies."""
@@ -33,7 +39,7 @@ class CecilDAOBot:
                 return
 
             replies_sent = 0
-            for mention in reversed(mentions): # Process oldest first
+            for mention in reversed(mentions):  # Process oldest first
                 try:
                     if self.db_client.is_mention_processed(str(mention.id)):
                         continue
@@ -44,16 +50,25 @@ class CecilDAOBot:
 
                     print(f"Processing mention {mention.id} from @{mention.author_id}")
                     reply_content = self.llm_client.generate_reply(mention.text)
-                    response = self.twitter_client.post_reply(reply_content, str(mention.id))
+                    response = self.twitter_client.post_reply(
+                        reply_content, str(mention.id)
+                    )
 
-                    if response and hasattr(response, 'data') and getattr(response, 'data', None):
-                        tweet_data = getattr(response, 'data', {})
-                        if isinstance(tweet_data, dict) and 'id' in tweet_data:
-                            reply_id = tweet_data['id']
+                    if (
+                        response
+                        and hasattr(response, "data")
+                        and getattr(response, "data", None)
+                    ):
+                        tweet_data = getattr(response, "data", {})
+                        if isinstance(tweet_data, dict) and "id" in tweet_data:
+                            reply_id = tweet_data["id"]
                         else:
                             continue
                         self.db_client.log_processed_mention(
-                            str(mention.id), str(mention.conversation_id), reply_id, reply_content
+                            str(mention.id),
+                            str(mention.conversation_id),
+                            reply_id,
+                            reply_content,
                         )
                         replies_sent += 1
 
@@ -74,9 +89,9 @@ class CecilDAOBot:
         try:
             content_result = self._try_generate_content()
             if content_result:
-                if content_result[0] == 'poll':
+                if content_result[0] == "poll":
                     self._handle_poll_posting(content_result[1], content_result[2])
-                elif content_result[0] == 'thread':
+                elif content_result[0] == "thread":
                     self._post_thread(content_result[1], content_result[2])
                 else:
                     self._handle_regular_content_posting(*content_result)
@@ -95,25 +110,25 @@ class CecilDAOBot:
             post_data = self.content_generator.create_post_from_signal()
             if post_data:
                 content, post_type, source_url, image_url = post_data
-                return ('content', content, post_type, source_url, image_url)
+                return ("content", content, post_type, source_url, image_url)
 
             # 2. Check for weekly thread
             thread_result = self.content_generator.create_thread()
             if thread_result:
                 thread_tweets, post_type = thread_result
-                return ('thread', thread_tweets, post_type)
+                return ("thread", thread_tweets, post_type)
 
             # 3. Check for weekly poll
             poll_result = self.content_generator.create_poll()
             if poll_result:
                 poll_data, post_type = poll_result
-                return ('poll', poll_data, post_type)
+                return ("poll", poll_data, post_type)
 
             # 4. Check for scheduled content
             scheduled_data = self.content_generator.create_scheduled_post()
             if scheduled_data:
                 content, post_type, image_url = scheduled_data
-                return ('content', content, post_type, None, image_url)
+                return ("content", content, post_type, None, image_url)
 
             return None
         except Exception as e:
@@ -122,28 +137,34 @@ class CecilDAOBot:
 
     def _handle_poll_posting(self, poll_data, post_type):
         """Handle posting of poll content."""
-        question = poll_data.get('question', '')
-        options = poll_data.get('options', [])
+        question = poll_data.get("question", "")
+        options = poll_data.get("options", [])
 
         if not question or len(options) < 2:
             print("Invalid poll data generated. Skipping post.")
             return
 
-        poll_content_hash = utils.create_hash(question + '|' + '|'.join(options))
+        poll_content_hash = utils.create_hash(question + "|" + "|".join(options))
         if self.db_client.is_content_hash_posted(poll_content_hash):
             print("Generated poll was a duplicate. Skipping post.")
             return
 
         response = self.twitter_client.post_poll(question, options)
-        if response and hasattr(response, 'data') and getattr(response, 'data', None):
-            tweet_data = getattr(response, 'data', {})
-            if isinstance(tweet_data, dict) and 'id' in tweet_data:
+        if response and hasattr(response, "data") and getattr(response, "data", None):
+            tweet_data = getattr(response, "data", {})
+            if isinstance(tweet_data, dict) and "id" in tweet_data:
                 self.db_client.log_posted_tweet(
-                    poll_content_hash, post_type, tweet_data['id'],
-                    f"POLL: {question} | Options: {', '.join(options)}", None, None
+                    poll_content_hash,
+                    post_type,
+                    tweet_data["id"],
+                    f"POLL: {question} | Options: {', '.join(options)}",
+                    None,
+                    None,
                 )
 
-    def _handle_regular_content_posting(self, content_type, content, post_type, source_url, image_url):
+    def _handle_regular_content_posting(
+        self, content_type, content, post_type, source_url, image_url
+    ):
         """Handle posting of regular content."""
         content_hash = utils.create_hash(content)
         if self.db_client.is_content_hash_posted(content_hash):
@@ -156,14 +177,19 @@ class CecilDAOBot:
         else:
             response = self.twitter_client.post_tweet(content)
 
-        if response and hasattr(response, 'data') and getattr(response, 'data', None):
-            tweet_data = getattr(response, 'data', {})
-            if isinstance(tweet_data, dict) and 'id' in tweet_data:
+        if response and hasattr(response, "data") and getattr(response, "data", None):
+            tweet_data = getattr(response, "data", {})
+            if isinstance(tweet_data, dict) and "id" in tweet_data:
                 self.db_client.log_posted_tweet(
-                    content_hash, post_type, tweet_data['id'], content, source_url, image_url
+                    content_hash,
+                    post_type,
+                    tweet_data["id"],
+                    content,
+                    source_url,
+                    image_url,
                 )
 
-    def _post_thread(self, tweets: list, post_type: str):
+    def _post_thread(self, tweets: List[str], post_type: str):
         """Post a thread and log it to the database."""
         if not tweets:
             print("No tweets provided for thread")
@@ -186,20 +212,27 @@ class CecilDAOBot:
             # Extract tweet IDs from responses
             tweet_ids = []
             for response in responses:
-                if response and hasattr(response, 'data') and getattr(response, 'data', None):
-                    tweet_data = getattr(response, 'data', {})
-                    if isinstance(tweet_data, dict) and 'id' in tweet_data:
-                        tweet_ids.append(tweet_data['id'])
+                if (
+                    response
+                    and hasattr(response, "data")
+                    and getattr(response, "data", None)
+                ):
+                    tweet_data = getattr(response, "data", {})
+                    if isinstance(tweet_data, dict) and "id" in tweet_data:
+                        tweet_ids.append(tweet_data["id"])
 
             if tweet_ids:
                 # Log the thread to the database
-                self.db_client.log_thread_post(content_hash, post_type, tweet_ids, tweets)
-                print(f"Successfully posted and logged thread with {len(tweet_ids)} tweets")
+                self.db_client.log_thread_post(
+                    content_hash, post_type, tweet_ids, tweets
+                )
+                print(
+                    f"Successfully posted and logged thread with {len(tweet_ids)} tweets"
+                )
             else:
                 print("Failed to extract tweet IDs from thread responses")
         else:
             print("Failed to post thread")
-
 
     def execute_cycle(self):
         """Main cycle execution with timeout protection."""
@@ -236,4 +269,6 @@ class CecilDAOBot:
             elapsed_time = time.time() - start_time
             print(f"--- Cycle Finished in {elapsed_time:.2f} seconds ---")
             if elapsed_time > cycle_timeout:
-                print(f"WARNING: Cycle took longer than expected ({elapsed_time:.2f}s > {cycle_timeout:.2f}s)")
+                print(
+                    f"WARNING: Cycle took longer than expected ({elapsed_time:.2f}s > {cycle_timeout:.2f}s)"
+                )

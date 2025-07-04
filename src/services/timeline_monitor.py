@@ -4,8 +4,14 @@ from clients.db_client import PostgresClient
 from clients.llm_client import LLMClient
 import config
 
+
 class TimelineMonitor:
-    def __init__(self, db_client: PostgresClient, twitter_client: TwitterClient, llm_client: LLMClient):
+    def __init__(
+        self,
+        db_client: PostgresClient,
+        twitter_client: TwitterClient,
+        llm_client: LLMClient,
+    ):
         self.db_client = db_client
         self.twitter_client = twitter_client
         self.llm_client = llm_client
@@ -25,7 +31,9 @@ class TimelineMonitor:
         """
         try:
             response = self.llm_client.llm.invoke(prompt)
-            content = response.content if hasattr(response, 'content') else str(response)
+            content = (
+                response.content if hasattr(response, "content") else str(response)
+            )
             content_str = str(content) if content is not None else ""
             return "yes" in content_str.lower()
         except Exception as e:
@@ -55,12 +63,17 @@ class TimelineMonitor:
             # Fall back to manual list from config if API fails
             accounts_to_check_ids = config.ACCOUNTS_TO_MONITOR
             if accounts_to_check_ids:
-                print(f"Using manual config list with {len(accounts_to_check_ids)} accounts")
+                print(
+                    f"Using manual config list with {len(accounts_to_check_ids)} accounts"
+                )
             else:
-                print("No followed accounts found via API and no manual accounts configured.")
-                print("Either follow some accounts or add User IDs to ACCOUNTS_TO_MONITOR in config.py")
+                print(
+                    "No followed accounts found via API and no manual accounts configured."
+                )
+                print(
+                    "Either follow some accounts or add User IDs to ACCOUNTS_TO_MONITOR in config.py"
+                )
                 return
-
 
         for user_id in accounts_to_check_ids:
             if self.engagements_this_cycle >= self.max_engagements_per_cycle:
@@ -71,7 +84,7 @@ class TimelineMonitor:
                 # Fetch recent tweets from this user
                 timeline = self.twitter_client.get_user_timeline(
                     user_id=user_id,
-                    max_results=5  # Only check the very latest tweets
+                    max_results=5,  # Only check the very latest tweets
                 )
 
                 if not timeline:
@@ -88,14 +101,20 @@ class TimelineMonitor:
 
                     # 3. AI Filter: Is this tweet interesting enough?
                     if self._should_engage(tweet.text):
-                        print(f"Found relevant tweet {tweet.id} from user {tweet.author_id}. Generating reply...")
+                        print(
+                            f"Found relevant tweet {tweet.id} from user {tweet.author_id}. Generating reply..."
+                        )
 
                         # 4. Generate a contextual reply
-                        reply_content = self.llm_client.generate_proactive_reply(tweet.text)
+                        reply_content = self.llm_client.generate_proactive_reply(
+                            tweet.text
+                        )
                         print("Generated proactive reply: ", reply_content)
 
                         # 5. Post the reply
-                        response = self.twitter_client.post_reply(reply_content, str(tweet.id))
+                        response = self.twitter_client.post_reply(
+                            reply_content, str(tweet.id)
+                        )
                         print("Posted reply: ", response)
                         if response:
                             self.db_client.mark_timeline_tweet_engaged(tweet.id)
@@ -112,4 +131,6 @@ class TimelineMonitor:
         if self.engagements_this_cycle == 0:
             print("No timeline engagements made this cycle.")
         else:
-            print(f"Made {self.engagements_this_cycle} timeline engagement(s) this cycle.")
+            print(
+                f"Made {self.engagements_this_cycle} timeline engagement(s) this cycle."
+            )

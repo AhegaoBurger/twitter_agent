@@ -7,6 +7,7 @@ import io
 import time
 import traceback
 
+
 class TwitterClient:
     def __init__(self):
         self.client = tweepy.Client(
@@ -15,7 +16,7 @@ class TwitterClient:
             consumer_secret=config.TWITTER_API_KEY_SECRET,
             access_token=config.TWITTER_ACCESS_TOKEN,
             access_token_secret=config.TWITTER_ACCESS_TOKEN_SECRET,
-            wait_on_rate_limit=True # Automatically wait if rate limited
+            wait_on_rate_limit=True,  # Automatically wait if rate limited
         )
         self.last_request_time = 0
         self.min_request_interval = 2  # Minimum seconds between requests
@@ -30,7 +31,9 @@ class TwitterClient:
             time.sleep(wait_time)
         self.last_request_time = time.time()
 
-    def get_mentions(self, since_id: Optional[str] = None) -> Optional[List[tweepy.Tweet]]:
+    def get_mentions(
+        self, since_id: Optional[str] = None
+    ) -> Optional[List[tweepy.Tweet]]:
         """
         Fetches mentions for the bot's user ID.
         Uses `since_id` to only get tweets newer than the last processed one.
@@ -40,10 +43,10 @@ class TwitterClient:
             mentions = self.client.get_users_mentions(
                 id=config.TWITTER_BOT_USER_ID,
                 since_id=since_id,
-                tweet_fields=['conversation_id', 'author_id', 'created_at'],
-                expansions=['author_id']
+                tweet_fields=["conversation_id", "author_id", "created_at"],
+                expansions=["author_id"],
             )
-            return getattr(mentions, 'data', None) if mentions else None
+            return getattr(mentions, "data", None) if mentions else None
         except Exception as e:
             print(f"Error fetching mentions: {e}")
             traceback.print_exc()
@@ -53,11 +56,19 @@ class TwitterClient:
         """Posts a tweet as a reply to a specific tweet."""
         try:
             self._rate_limit_wait()
-            response = self.client.create_tweet(text=text, in_reply_to_tweet_id=reply_to_id)
-            if response and hasattr(response, 'data') and getattr(response, 'data', None):
-                tweet_data = getattr(response, 'data', {})
-                if isinstance(tweet_data, dict) and 'id' in tweet_data:
-                    print(f"Posted reply to {reply_to_id}. New tweet ID: {tweet_data['id']}")
+            response = self.client.create_tweet(
+                text=text, in_reply_to_tweet_id=reply_to_id
+            )
+            if (
+                response
+                and hasattr(response, "data")
+                and getattr(response, "data", None)
+            ):
+                tweet_data = getattr(response, "data", {})
+                if isinstance(tweet_data, dict) and "id" in tweet_data:
+                    print(
+                        f"Posted reply to {reply_to_id}. New tweet ID: {tweet_data['id']}"
+                    )
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting reply: {e}")
@@ -69,9 +80,13 @@ class TwitterClient:
         try:
             self._rate_limit_wait()
             response = self.client.create_tweet(text=text)
-            if response and hasattr(response, 'data') and getattr(response, 'data', None):
-                tweet_data = getattr(response, 'data', {})
-                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+            if (
+                response
+                and hasattr(response, "data")
+                and getattr(response, "data", None)
+            ):
+                tweet_data = getattr(response, "data", {})
+                if isinstance(tweet_data, dict) and "id" in tweet_data:
                     print(f"Posted new tweet. ID: {tweet_data['id']}")
             return response
         except tweepy.TweepyException as e:
@@ -91,8 +106,12 @@ class TwitterClient:
             image_data = io.BytesIO(image_response.content)
 
             # Create API v1.1 client for media upload (v2 doesn't support media upload yet)
-            auth = tweepy.OAuthHandler(config.TWITTER_API_KEY, config.TWITTER_API_KEY_SECRET)
-            auth.set_access_token(config.TWITTER_ACCESS_TOKEN, config.TWITTER_ACCESS_TOKEN_SECRET)
+            auth = tweepy.OAuthHandler(
+                config.TWITTER_API_KEY, config.TWITTER_API_KEY_SECRET
+            )
+            auth.set_access_token(
+                config.TWITTER_ACCESS_TOKEN, config.TWITTER_ACCESS_TOKEN_SECRET
+            )
             api_v1 = tweepy.API(auth)
 
             # Upload the image
@@ -103,9 +122,13 @@ class TwitterClient:
             self._rate_limit_wait()
             response = self.client.create_tweet(text=text, media_ids=[media.media_id])
 
-            if response and hasattr(response, 'data') and getattr(response, 'data', None):
-                tweet_data = getattr(response, 'data', {})
-                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+            if (
+                response
+                and hasattr(response, "data")
+                and getattr(response, "data", None)
+            ):
+                tweet_data = getattr(response, "data", {})
+                if isinstance(tweet_data, dict) and "id" in tweet_data:
                     print(f"Posted tweet with image. ID: {tweet_data['id']}")
             return response
 
@@ -122,7 +145,9 @@ class TwitterClient:
             traceback.print_exc()
             return None
 
-    def post_poll(self, question: str, options: List[str], duration_minutes: int = 1440) -> Optional[Any]:
+    def post_poll(
+        self, question: str, options: List[str], duration_minutes: int = 1440
+    ) -> Optional[Any]:
         """
         Posts a Twitter poll.
 
@@ -140,19 +165,25 @@ class TwitterClient:
             # Validate option length
             for i, option in enumerate(options):
                 if len(option) > 25:
-                    print(f"Error: Poll option {i+1} is too long ({len(option)} chars): {option}")
+                    print(
+                        f"Error: Poll option {i + 1} is too long ({len(option)} chars): {option}"
+                    )
                     return None
 
             self._rate_limit_wait()
             response = self.client.create_tweet(
                 text=question,
                 poll_options=options,
-                poll_duration_minutes=duration_minutes
+                poll_duration_minutes=duration_minutes,
             )
 
-            if response and hasattr(response, 'data') and getattr(response, 'data', None):
-                tweet_data = getattr(response, 'data', {})
-                if isinstance(tweet_data, dict) and 'id' in tweet_data:
+            if (
+                response
+                and hasattr(response, "data")
+                and getattr(response, "data", None)
+            ):
+                tweet_data = getattr(response, "data", {})
+                if isinstance(tweet_data, dict) and "id" in tweet_data:
                     print(f"Posted poll. ID: {tweet_data['id']}, Options: {options}")
             return response
         except tweepy.TweepyException as e:
@@ -168,12 +199,16 @@ class TwitterClient:
         try:
             response = self.client.get_users_following(id=config.TWITTER_BOT_USER_ID)
             print(response)
-            return getattr(response, 'data', None) if response else None
+            return getattr(response, "data", None) if response else None
         except Exception as e:
-            print(f"Error fetching followed accounts: {e}. Consider using manual list in config.")
+            print(
+                f"Error fetching followed accounts: {e}. Consider using manual list in config."
+            )
             return None
 
-    def get_user_timeline(self, user_id: str, max_results: int = 5) -> Optional[List[tweepy.Tweet]]:
+    def get_user_timeline(
+        self, user_id: str, max_results: int = 5
+    ) -> Optional[List[tweepy.Tweet]]:
         """
         Fetches recent tweets from a specific user's timeline.
 
@@ -185,15 +220,17 @@ class TwitterClient:
             timeline = self.client.get_users_tweets(
                 id=user_id,
                 max_results=max_results,
-                exclude=['retweets', 'replies'],  # Focus on original posts
-                tweet_fields=['author_id', 'public_metrics', 'created_at']
+                exclude=["retweets", "replies"],  # Focus on original posts
+                tweet_fields=["author_id", "public_metrics", "created_at"],
             )
-            return getattr(timeline, 'data', None) if timeline else None
+            return getattr(timeline, "data", None) if timeline else None
         except Exception as e:
             print(f"Error fetching timeline for user {user_id}: {e}")
             return None
 
-    def search_recent_tweets(self, query: str, max_results: int = 10) -> Optional[List[tweepy.Tweet]]:
+    def search_recent_tweets(
+        self, query: str, max_results: int = 10
+    ) -> Optional[List[tweepy.Tweet]]:
         """
         Search for recent tweets matching a query.
 
@@ -205,9 +242,9 @@ class TwitterClient:
             tweets = self.client.search_recent_tweets(
                 query=query,
                 max_results=max_results,
-                tweet_fields=['author_id', 'public_metrics', 'created_at']
+                tweet_fields=["author_id", "public_metrics", "created_at"],
             )
-            return getattr(tweets, 'data', None) if tweets else None
+            return getattr(tweets, "data", None) if tweets else None
         except Exception as e:
             print(f"Error searching tweets with query '{query}': {e}")
             return None
@@ -232,7 +269,9 @@ class TwitterClient:
 
             for i, tweet_text in enumerate(tweets):
                 if len(tweet_text) > 280:
-                    print(f"Error: Tweet {i+1} is too long ({len(tweet_text)} chars): {tweet_text[:50]}...")
+                    print(
+                        f"Error: Tweet {i + 1} is too long ({len(tweet_text)} chars): {tweet_text[:50]}..."
+                    )
                     continue
 
                 if previous_tweet_id is None:
@@ -243,21 +282,26 @@ class TwitterClient:
                     # Reply to the previous tweet
                     self._rate_limit_wait()
                     response = self.client.create_tweet(
-                        text=tweet_text,
-                        in_reply_to_tweet_id=previous_tweet_id
+                        text=tweet_text, in_reply_to_tweet_id=previous_tweet_id
                     )
 
-                if response and hasattr(response, 'data') and getattr(response, 'data', None):
-                    tweet_data = getattr(response, 'data', {})
-                    if isinstance(tweet_data, dict) and 'id' in tweet_data:
-                        previous_tweet_id = tweet_data['id']
+                if (
+                    response
+                    and hasattr(response, "data")
+                    and getattr(response, "data", None)
+                ):
+                    tweet_data = getattr(response, "data", {})
+                    if isinstance(tweet_data, dict) and "id" in tweet_data:
+                        previous_tweet_id = tweet_data["id"]
                         responses.append(response)
-                        print(f"Posted thread tweet {i+1}/{len(tweets)}. ID: {tweet_data['id']}")
+                        print(
+                            f"Posted thread tweet {i + 1}/{len(tweets)}. ID: {tweet_data['id']}"
+                        )
                     else:
-                        print(f"Error: Invalid response format for tweet {i+1}")
+                        print(f"Error: Invalid response format for tweet {i + 1}")
                         break
                 else:
-                    print(f"Error: Failed to post tweet {i+1}")
+                    print(f"Error: Failed to post tweet {i + 1}")
                     break
 
             if responses:

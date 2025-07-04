@@ -4,6 +4,7 @@ from clients.db_client import PostgresClient
 import config
 import utils
 
+
 class NewsMonitor:
     def __init__(self, db_client: PostgresClient):
         self.db_client = db_client
@@ -25,9 +26,9 @@ class NewsMonitor:
                 feed = feedparser.parse(url)
                 print(f"Parsing RSS feed {url} for {source}...")
                 for entry in feed.entries:
-                    title = str(getattr(entry, 'title', ''))
-                    link = str(getattr(entry, 'link', ''))
-                    summary = str(getattr(entry, 'summary', ''))
+                    title = str(getattr(entry, "title", ""))
+                    link = str(getattr(entry, "link", ""))
+                    summary = str(getattr(entry, "summary", ""))
                     content_to_check = f"{title} {summary}"
 
                     # Skip if essential fields are missing
@@ -44,8 +45,12 @@ class NewsMonitor:
                     score = self._score_relevance(content_to_check)
 
                     if score >= config.NEWS_RELEVANCE_THRESHOLD:
-                        print(f"Found relevant article from {source}: '{title}' (Score: {score})")
-                        self.db_client.log_news_signal(source, title, link, url_hash, score)
+                        print(
+                            f"Found relevant article from {source}: '{title}' (Score: {score})"
+                        )
+                        self.db_client.log_news_signal(
+                            source, title, link, url_hash, score
+                        )
 
             except Exception as e:
                 print(f"Error parsing RSS feed {url}: {e}")
