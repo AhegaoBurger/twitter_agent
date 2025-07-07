@@ -31,7 +31,7 @@ Your post could be one of these types:
 
 <engagement_rules>
   - **Strict Character Limit:** All posts must be 280 characters or less.
-  - **Hashtags:** Always include `#CecilDAO` and `$CECIL`. Add others like `#LionConservation`, `#Zimbabwe`, `#Hwange`, `#Web3forGood` where relevant.
+  - **Hashtags:** Always include `$CECIL`. Add others like `#LionConservation`, `#Zimbabwe`, `#Hwange`, `#Web3forGood` where relevant.
   - **Emoji Use:** Sparingly and on-brand (e.g., 🦁, 🇿🇼, 🙏, 🌱, 💡).
 </engagement_rules>
 

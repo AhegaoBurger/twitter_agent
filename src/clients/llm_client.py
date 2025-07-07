@@ -39,6 +39,137 @@ class LLMClient:
 
         # Load system prompt from markdown file
         self.system_prompt = load_system_prompt()
+        self.max_tweet_length = 280  # Twitter character limit
+
+    def _validate_tweet_length(self, text: str, include_url: bool = False) -> bool:
+        """
+        Validates if tweet text is within Twitter's character limit.
+
+        Args:
+            text: The tweet text to validate
+            include_url: Whether to account for a URL (counts as 23 characters)
+
+        Returns:
+            True if valid, False if too long
+        """
+        effective_length = len(text)
+        if include_url:
+            effective_length += 23  # Twitter counts URLs as 23 characters
+
+        return effective_length <= self.max_tweet_length
+
+    def _generate_with_retry(self, human_prompt: str, context: Dict, max_retries: int = 2, include_url: bool = False) -> str:
+        """
+        Generates content with retry mechanism for length validation.
+
+        Args:
+            human_prompt: The human prompt text
+            context: Context variables for the prompt
+            max_retries: Maximum number of retry attempts
+            include_url: Whether to account for URL in length calculation
+
+        Returns:
+            Generated text that fits within Twitter's character limit
+        """
+        content = ""  # Initialize content to avoid unbound variable error
+
+        for attempt in range(max_retries + 1):
+            # Modify prompt for retries to emphasize brevity
+            if attempt > 0:
+                brevity_reminder = f"\n\nIMPORTANT: Your previous response was too long. This attempt must be under {self.max_tweet_length - (23 if include_url else 0)} characters total. Be extremely concise while maintaining impact."
+                modified_prompt = human_prompt + brevity_reminder
+            else:
+                modified_prompt = human_prompt
+
+            # Create the prompt with context
+            full_prompt = ChatPromptTemplate.from_messages([
+                ("system", self.system_prompt),
+                ("human", modified_prompt),
+            ])
+
+            chain = full_prompt | self.llm
+            response = chain.invoke(context)
+
+            # Handle different response types
+            if hasattr(response, "content"):
+                content = response.content
+                content = content if isinstance(content, str) else str(content)
+            else:
+                content = str(response)
+
+            # Clean up content
+            content = content.strip()
+
+            # Check if content fits within limits
+            if self._validate_tweet_length(content, include_url):
+                if attempt > 0:
+                    print(f"✅ Retry {attempt} successful - generated content fits within limits")
+                return content
+            else:
+                print(f"⚠️  Attempt {attempt + 1} too long ({len(content)} chars), retrying...")
+
+        # If all retries failed, return truncated version
+        print("❌ All retry attempts failed, returning truncated version")
+        return self._smart_truncate(content, include_url)
+
+    def _smart_truncate(self, text: str, include_url: bool = False) -> str:
+        """
+        Intelligently truncates text to fit within character limits.
+
+        Args:
+            text: The original text
+            include_url: Whether to account for a URL (counts as 23 characters)
+
+        Returns:
+            Truncated text that fits within limits
+        """
+        max_length = self.max_tweet_length
+        if include_url:
+            max_length -= 23  # Account for URL
+
+        if len(text) <= max_length:
+            return text
+
+        # Try to preserve important hashtags/mentions
+        important_tokens = ['$CECIL', '#CecilDAO', '@CecilDAO']
+        preserved_tokens = []
+
+        for token in important_tokens:
+            if token in text:
+                preserved_tokens.append(token)
+
+        # Calculate space needed for preserved tokens
+        preserved_length = sum(len(token) + 1 for token in preserved_tokens)  # +1 for space
+        available_length = max_length - preserved_length
+
+        if available_length <= 20:  # Need minimum space for content
+            return text[:max_length-3] + "..."
+
+        # Find a good truncation point
+        truncated_base = text[:available_length]
+
+        # Try to find a good breaking point
+        breaking_points = ['. ', '! ', '? ', ': ', '; ', ', ', ' ']
+        best_break = 0
+
+        for break_char in breaking_points:
+            last_break = truncated_base.rfind(break_char)
+            if last_break > best_break and last_break > available_length * 0.6:
+                best_break = last_break + len(break_char)
+                break
+
+        if best_break > 0:
+            truncated_base = truncated_base[:best_break].rstrip()
+        else:
+            truncated_base = truncated_base[:available_length-3] + "..."
+
+        # Add back preserved tokens
+        if preserved_tokens:
+            result = truncated_base + " " + " ".join(preserved_tokens)
+        else:
+            result = truncated_base
+
+        return result
 
     def generate_reply(self, mention_text: str) -> str:
         """Generates a contextual reply to a user's mention."""
@@ -46,21 +177,9 @@ class LLMClient:
             "mention_reply_prompt.md", MENTION_AUTHOR="User", MENTION_TEXT=mention_text
         )
 
-        prompt_template = ChatPromptTemplate.from_messages(
-            [
-                ("system", self.system_prompt),
-                ("human", human_prompt),
-            ]
+        content = self._generate_with_retry(
+            human_prompt, {}, max_retries=2, include_url=False
         )
-        chain = prompt_template | self.llm
-        response = chain.invoke({})
-
-        # Handle different response types
-        if hasattr(response, "content"):
-            content = response.content
-            content = content if isinstance(content, str) else str(content)
-        else:
-            content = str(response)
 
         print(f"Generated reply ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
         return content
@@ -71,21 +190,9 @@ class LLMClient:
             "news_reaction_prompt.md", title=article_title, url=article_url
         )
 
-        prompt_template = ChatPromptTemplate.from_messages(
-            [
-                ("system", self.system_prompt),
-                ("human", human_prompt),
-            ]
+        content = self._generate_with_retry(
+            human_prompt, {}, max_retries=2, include_url=True
         )
-        chain = prompt_template | self.llm
-        response = chain.invoke({})
-
-        # Handle different response types
-        if hasattr(response, "content"):
-            content = response.content
-            content = content if isinstance(content, str) else str(content)
-        else:
-            content = str(response)
 
         print(f"Generated news post ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
         return content
@@ -94,21 +201,9 @@ class LLMClient:
         """Generates a tweet based on a scheduled topic."""
         human_prompt = load_human_prompt("scheduled_post_prompt.md", topic=topic)
 
-        prompt_template = ChatPromptTemplate.from_messages(
-            [
-                ("system", self.system_prompt),
-                ("human", human_prompt),
-            ]
+        content = self._generate_with_retry(
+            human_prompt, {}, max_retries=2, include_url=False
         )
-        chain = prompt_template | self.llm
-        response = chain.invoke({})
-
-        # Handle different response types
-        if hasattr(response, "content"):
-            content = response.content
-            content = content if isinstance(content, str) else str(content)
-        else:
-            content = str(response)
 
         print(f"Generated scheduled post ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
         return content
@@ -162,21 +257,9 @@ class LLMClient:
             "proactive_reply_prompt.md", tweet=original_tweet
         )
 
-        prompt_template = ChatPromptTemplate.from_messages(
-            [
-                ("system", self.system_prompt),
-                ("human", human_prompt),
-            ]
+        content = self._generate_with_retry(
+            human_prompt, {}, max_retries=2, include_url=False
         )
-        chain = prompt_template | self.llm
-        response = chain.invoke({})
-
-        # Handle different response types
-        if hasattr(response, "content"):
-            content = response.content
-            content = content if isinstance(content, str) else str(content)
-        else:
-            content = str(response)
 
         print(f"Generated proactive reply ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
         return content

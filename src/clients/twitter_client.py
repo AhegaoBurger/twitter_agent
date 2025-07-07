@@ -20,6 +20,7 @@ class TwitterClient:
         )
         self.last_request_time = 0
         self.min_request_interval = 2  # Minimum seconds between requests
+        self.max_tweet_length = 280  # Twitter character limit
 
     def _rate_limit_wait(self):
         """Ensure minimum time between requests."""
@@ -30,6 +31,86 @@ class TwitterClient:
             print(f"Rate limiting: waiting {wait_time:.2f} seconds")
             time.sleep(wait_time)
         self.last_request_time = time.time()
+
+    def _validate_tweet_length(self, text: str, include_url: bool = False) -> bool:
+        """
+        Validates if tweet text is within Twitter's character limit.
+
+        Args:
+            text: The tweet text to validate
+            include_url: Whether to account for a URL (counts as 23 characters)
+
+        Returns:
+            True if valid, False if too long
+        """
+        effective_length = len(text)
+        if include_url:
+            effective_length += 23  # Twitter counts URLs as 23 characters
+
+        return effective_length <= self.max_tweet_length
+
+    def _smart_truncate(self, text: str, include_url: bool = False, preserve_hashtags: bool = True) -> str:
+        """
+        Intelligently truncates tweet text to fit within character limits.
+
+        Args:
+            text: The original tweet text
+            include_url: Whether to account for a URL (counts as 23 characters)
+            preserve_hashtags: Whether to try to preserve hashtags like $CECIL
+
+        Returns:
+            Truncated text that fits within limits
+        """
+        max_length = self.max_tweet_length
+        if include_url:
+            max_length -= 23  # Account for URL
+
+        if len(text) <= max_length:
+            return text
+
+        # Try to preserve important hashtags/mentions
+        important_tokens = ['$CECIL', '#CecilDAO', '@CecilDAO']
+        preserved_tokens = []
+
+        if preserve_hashtags:
+            for token in important_tokens:
+                if token in text:
+                    preserved_tokens.append(token)
+
+        # Calculate space needed for preserved tokens
+        preserved_length = sum(len(token) + 1 for token in preserved_tokens)  # +1 for space
+        available_length = max_length - preserved_length
+
+        if available_length <= 0:
+            # If we can't even fit the preserved tokens, just truncate hard
+            return text[:max_length-3] + "..."
+
+        # Find a good truncation point (prefer end of sentences or words)
+        truncated_base = text[:available_length]
+
+        # Try to find a good breaking point
+        breaking_points = ['. ', '! ', '? ', ': ', '; ', ', ', ' ']
+        best_break = 0
+
+        for break_char in breaking_points:
+            last_break = truncated_base.rfind(break_char)
+            if last_break > best_break and last_break > available_length * 0.7:  # At least 70% of available space
+                best_break = last_break + len(break_char)
+                break
+
+        if best_break > 0:
+            truncated_base = truncated_base[:best_break].rstrip()
+        else:
+            # No good breaking point found, just truncate and add ellipsis
+            truncated_base = truncated_base[:available_length-3] + "..."
+
+        # Add back preserved tokens
+        if preserved_tokens:
+            result = truncated_base + " " + " ".join(preserved_tokens)
+        else:
+            result = truncated_base
+
+        return result
 
     def get_mentions(
         self, since_id: Optional[str] = None
@@ -55,6 +136,11 @@ class TwitterClient:
     def post_reply(self, text: str, reply_to_id: str) -> Optional[Any]:
         """Posts a tweet as a reply to a specific tweet."""
         try:
+            # Validate and truncate if necessary
+            if not self._validate_tweet_length(text):
+                print(f"⚠️  Reply too long ({len(text)} chars), truncating...")
+                text = self._smart_truncate(text)
+
             print(f"Posting reply ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(
@@ -79,6 +165,11 @@ class TwitterClient:
     def post_tweet(self, text: str) -> Optional[Any]:
         """Posts a new, original tweet."""
         try:
+            # Validate and truncate if necessary
+            if not self._validate_tweet_length(text):
+                print(f"⚠️  Tweet too long ({len(text)} chars), truncating...")
+                text = self._smart_truncate(text)
+
             print(f"Posting tweet ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(text=text)
@@ -121,6 +212,11 @@ class TwitterClient:
             print(f"Uploaded image with media ID: {media.media_id}")
 
             # Post the tweet with the image using v2 API
+            # Validate and truncate if necessary
+            if not self._validate_tweet_length(text):
+                print(f"⚠️  Tweet with image too long ({len(text)} chars), truncating...")
+                text = self._smart_truncate(text)
+
             print(f"Posting tweet with image ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(text=text, media_ids=[media.media_id])
@@ -172,6 +268,11 @@ class TwitterClient:
                         f"Error: Poll option {i + 1} is too long ({len(option)} chars): {option}"
                     )
                     return None
+
+            # Validate and truncate poll question if necessary
+            if not self._validate_tweet_length(question):
+                print(f"⚠️  Poll question too long ({len(question)} chars), truncating...")
+                question = self._smart_truncate(question)
 
             print(f"Posting poll ({len(question)} chars): {question[:50]}{'...' if len(question) > 50 else ''}")
             self._rate_limit_wait()
@@ -272,11 +373,11 @@ class TwitterClient:
             previous_tweet_id = None
 
             for i, tweet_text in enumerate(tweets):
-                if len(tweet_text) > 280:
-                    print(
-                        f"Error: Tweet {i + 1} is too long ({len(tweet_text)} chars): {tweet_text[:50]}..."
-                    )
-                    continue
+                # Validate and truncate if necessary
+                if not self._validate_tweet_length(tweet_text):
+                    print(f"⚠️  Thread tweet {i + 1} too long ({len(tweet_text)} chars), truncating...")
+                    tweet_text = self._smart_truncate(tweet_text)
+                    tweets[i] = tweet_text  # Update the list with truncated version
 
                 print(f"Posting thread tweet {i + 1}/{len(tweets)} ({len(tweet_text)} chars): {tweet_text[:50]}{'...' if len(tweet_text) > 50 else ''}")
 
