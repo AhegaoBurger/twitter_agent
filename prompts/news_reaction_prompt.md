@@ -6,5 +6,5 @@ Requirements:
 - Make it shareable and discussion-worthy
 - Include the article link
 - Stay under 280 characters
-- Always include #CecilDAO and $CECIL
+- Always include $CECIL
 - Use emojis sparingly but effectively

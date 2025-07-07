@@ -58,8 +58,12 @@ class LLMClient:
         # Handle different response types
         if hasattr(response, "content"):
             content = response.content
-            return content if isinstance(content, str) else str(content)
-        return str(response)
+            content = content if isinstance(content, str) else str(content)
+        else:
+            content = str(response)
+
+        print(f"Generated reply ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
+        return content
 
     def generate_post_from_news(self, article_title: str, article_url: str) -> str:
         """Generates a tweet reacting to a news article."""
@@ -79,8 +83,12 @@ class LLMClient:
         # Handle different response types
         if hasattr(response, "content"):
             content = response.content
-            return content if isinstance(content, str) else str(content)
-        return str(response)
+            content = content if isinstance(content, str) else str(content)
+        else:
+            content = str(response)
+
+        print(f"Generated news post ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
+        return content
 
     def generate_scheduled_post(self, topic: str) -> str:
         """Generates a tweet based on a scheduled topic."""
@@ -98,8 +106,12 @@ class LLMClient:
         # Handle different response types
         if hasattr(response, "content"):
             content = response.content
-            return content if isinstance(content, str) else str(content)
-        return str(response)
+            content = content if isinstance(content, str) else str(content)
+        else:
+            content = str(response)
+
+        print(f"Generated scheduled post ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
+        return content
 
     def generate_poll_content(self, topic: str) -> Dict[str, Any]:
         """Generates a poll question and options for a given topic."""
@@ -140,6 +152,8 @@ class LLMClient:
             question = f"What's your view on {topic}? #CecilDAO $CECIL"
             options = ["Strongly agree", "Agree", "Disagree", "Need more info"]
 
+        print(f"Generated poll question ({len(question)} chars): {question[:50]}{'...' if len(question) > 50 else ''}")
+        print(f"Generated poll options: {options}")
         return {"question": question, "options": options}
 
     def generate_proactive_reply(self, original_tweet: str) -> str:
@@ -160,8 +174,12 @@ class LLMClient:
         # Handle different response types
         if hasattr(response, "content"):
             content = response.content
-            return content if isinstance(content, str) else str(content)
-        return str(response)
+            content = content if isinstance(content, str) else str(content)
+        else:
+            content = str(response)
+
+        print(f"Generated proactive reply ({len(content)} chars): {content[:50]}{'...' if len(content) > 50 else ''}")
+        return content
 
     def generate_image_prompt(self, tweet_text: str) -> str:
         """Generates a DALL-E style prompt for image generation based on tweet content."""
@@ -275,4 +293,7 @@ class LLMClient:
                 f"Let's talk about {topic}! 🧵 This is an important topic for lion conservation. $CECIL"
             ]
 
+        print(f"Generated thread with {len(tweets)} tweets:")
+        for i, tweet in enumerate(tweets, 1):
+            print(f"  Tweet {i} ({len(tweet)} chars): {tweet[:50]}{'...' if len(tweet) > 50 else ''}")
         return tweets

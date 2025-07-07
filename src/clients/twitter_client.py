@@ -55,6 +55,7 @@ class TwitterClient:
     def post_reply(self, text: str, reply_to_id: str) -> Optional[Any]:
         """Posts a tweet as a reply to a specific tweet."""
         try:
+            print(f"Posting reply ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(
                 text=text, in_reply_to_tweet_id=reply_to_id
@@ -78,6 +79,7 @@ class TwitterClient:
     def post_tweet(self, text: str) -> Optional[Any]:
         """Posts a new, original tweet."""
         try:
+            print(f"Posting tweet ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(text=text)
             if (
@@ -119,6 +121,7 @@ class TwitterClient:
             print(f"Uploaded image with media ID: {media.media_id}")
 
             # Post the tweet with the image using v2 API
+            print(f"Posting tweet with image ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(text=text, media_ids=[media.media_id])
 
@@ -170,6 +173,7 @@ class TwitterClient:
                     )
                     return None
 
+            print(f"Posting poll ({len(question)} chars): {question[:50]}{'...' if len(question) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(
                 text=question,
@@ -273,6 +277,8 @@ class TwitterClient:
                         f"Error: Tweet {i + 1} is too long ({len(tweet_text)} chars): {tweet_text[:50]}..."
                     )
                     continue
+
+                print(f"Posting thread tweet {i + 1}/{len(tweets)} ({len(tweet_text)} chars): {tweet_text[:50]}{'...' if len(tweet_text) > 50 else ''}")
 
                 if previous_tweet_id is None:
                     # First tweet in the thread
