@@ -10,24 +10,24 @@ from utils import load_system_prompt, load_human_prompt
 
 class LLMClient:
     def __init__(self):
-        if config.REQUESTY_API_KEY is not None:
+        if config.LLM_API_KEY is not None:
             # environ["OPENAI_API_KEY"] = requesty_api_key
             print(
-                f"Using OpenAI API key from environment variable: {config.REQUESTY_API_KEY}"
+                f"Using OpenAI API key from environment variable: {config.LLM_API_KEY}"
             )
 
-        if config.REQUESTY_BASE_URL is not None:
+        if config.LLM_BASE_URL is not None:
             # environ["OPENAI_BASE_URL"] = requesty_base_url
             print(
-                f"Using OpenAI API base URL from environment variable: {config.REQUESTY_BASE_URL}"
+                f"Using OpenAI API base URL from environment variable: {config.LLM_BASE_URL}"
             )
 
         self.llm = ChatOpenAI(
             model=config.LLM_MODEL,
             temperature=config.LLM_TEMPERATURE,
-            base_url=config.REQUESTY_BASE_URL,
-            api_key=SecretStr(config.REQUESTY_API_KEY)
-            if config.REQUESTY_API_KEY
+            base_url=config.LLM_BASE_URL,
+            api_key=SecretStr(config.LLM_API_KEY)
+            if config.LLM_API_KEY
             else None,
         )
 
