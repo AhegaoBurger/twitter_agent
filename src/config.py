@@ -27,14 +27,14 @@ if not all(
     raise ValueError("Missing required Twitter API credentials")
 
 # --- Requesty API ---
-LLM_API_KEY = os.getenv("REQUESTY_API_KEY")
-LLM_BASE_URL = os.getenv("REQUESTY_BASE_URL")
+LLM_API_KEY = os.getenv("LLM_API_KEY")
+LLM_BASE_URL = os.getenv("LLM_BASE_URL")
 
 # Validate required LLM credentials
 if not LLM_API_KEY:
-    raise ValueError("Missing required REQUESTY_API_KEY")
+    raise ValueError("Missing required LLM_API_KEY")
 if not LLM_BASE_URL:
-    raise ValueError("Missing required REQUESTY_BASE_URL")
+    raise ValueError("Missing required LLM_BASE_URL")
 
 # --- Replicate API ---
 REPLICATE_API_TOKEN = os.getenv("REPLICATE_API_TOKEN")
