@@ -10,11 +10,11 @@ from utils import load_system_prompt, load_human_prompt
 
 class LLMClient:
     def __init__(self):
-        if config.LLM_API_KEY is not None:
-            # environ["OPENAI_API_KEY"] = requesty_api_key
-            print(
-                f"Using OpenAI API key from environment variable: {config.LLM_API_KEY}"
-            )
+        # if config.LLM_API_KEY is not None:
+        #     # environ["OPENAI_API_KEY"] = requesty_api_key
+        #     print(
+        #         f"Using OpenAI API key from environment variable: {config.LLM_API_KEY}"
+        #     )
 
         if config.LLM_BASE_URL is not None:
             # environ["OPENAI_BASE_URL"] = requesty_base_url
