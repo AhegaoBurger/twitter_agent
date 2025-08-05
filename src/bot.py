@@ -1,5 +1,5 @@
 # src/bot.py
-from clients.db_client import PostgresClient
+from database.client import PostgresClient
 from clients.twitter_client import TwitterClient
 from clients.llm_client import LLMClient
 from services.news_monitor import NewsMonitor

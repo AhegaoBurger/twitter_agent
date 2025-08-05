@@ -1,6 +1,6 @@
 # src/services/content_generator.py
 from typing import Optional, Tuple, List, Dict, Any
-from clients.db_client import PostgresClient
+from database.client import PostgresClient
 from clients.llm_client import LLMClient
 import config
 import utils

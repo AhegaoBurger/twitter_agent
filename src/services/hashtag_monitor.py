@@ -1,6 +1,6 @@
 # src/services/hashtag_monitor.py
 from clients.twitter_client import TwitterClient
-from clients.db_client import PostgresClient
+from database.client import PostgresClient
 from clients.llm_client import LLMClient
 import config
 import random

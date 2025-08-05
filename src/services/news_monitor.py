@@ -1,6 +1,6 @@
 # src/services/news_monitor.py
 import feedparser
-from clients.db_client import PostgresClient
+from database.client import PostgresClient
 import config
 import utils
 
