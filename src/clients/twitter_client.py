@@ -6,6 +6,7 @@ import requests
 import io
 import time
 import traceback
+from utils.twitter_validation import TwitterValidator
 
 
 class TwitterClient:
@@ -20,7 +21,7 @@ class TwitterClient:
         )
         self.last_request_time = 0
         self.min_request_interval = 2  # Minimum seconds between requests
-        self.max_tweet_length = 280  # Twitter character limit
+        self.validator = TwitterValidator()  # Use shared validator
 
     def _rate_limit_wait(self):
         """Ensure minimum time between requests."""
@@ -32,85 +33,30 @@ class TwitterClient:
             time.sleep(wait_time)
         self.last_request_time = time.time()
 
-    def _validate_tweet_length(self, text: str, include_url: bool = False) -> bool:
+    def _prepare_tweet(self, text: str, context: str = "") -> str:
         """
-        Validates if tweet text is within Twitter's character limit.
+        Prepares tweet text for posting by validating and truncating if needed.
 
         Args:
-            text: The tweet text to validate
-            include_url: Whether to account for a URL (counts as 23 characters)
+            text: The tweet text to prepare
+            context: Context for logging (e.g., "reply", "tweet", "poll")
 
         Returns:
-            True if valid, False if too long
+            Validated and potentially truncated tweet text
         """
-        effective_length = len(text)
-        if include_url:
-            effective_length += 23  # Twitter counts URLs as 23 characters
+        validation = self.validator.validate_tweet(text)
 
-        return effective_length <= self.max_tweet_length
-
-    def _smart_truncate(self, text: str, include_url: bool = False, preserve_hashtags: bool = True) -> str:
-        """
-        Intelligently truncates tweet text to fit within character limits.
-
-        Args:
-            text: The original tweet text
-            include_url: Whether to account for a URL (counts as 23 characters)
-            preserve_hashtags: Whether to try to preserve hashtags like $CECIL
-
-        Returns:
-            Truncated text that fits within limits
-        """
-        max_length = self.max_tweet_length
-        if include_url:
-            max_length -= 23  # Account for URL
-
-        if len(text) <= max_length:
+        if validation['valid']:
             return text
 
-        # Try to preserve important hashtags/mentions
-        important_tokens = ['$CECIL', '#CecilDAO', '@CecilDAO']
-        preserved_tokens = []
+        print(f"⚠️  {context} too long ({validation['weighted_length']} weighted chars), truncating...")
+        truncated = self.validator.smart_truncate(text)
 
-        if preserve_hashtags:
-            for token in important_tokens:
-                if token in text:
-                    preserved_tokens.append(token)
+        # Log the truncation
+        new_validation = self.validator.validate_tweet(truncated)
+        print(f"✂️  Truncated to {new_validation['weighted_length']} weighted chars")
 
-        # Calculate space needed for preserved tokens
-        preserved_length = sum(len(token) + 1 for token in preserved_tokens)  # +1 for space
-        available_length = max_length - preserved_length
-
-        if available_length <= 0:
-            # If we can't even fit the preserved tokens, just truncate hard
-            return text[:max_length-3] + "..."
-
-        # Find a good truncation point (prefer end of sentences or words)
-        truncated_base = text[:available_length]
-
-        # Try to find a good breaking point
-        breaking_points = ['. ', '! ', '? ', ': ', '; ', ', ', ' ']
-        best_break = 0
-
-        for break_char in breaking_points:
-            last_break = truncated_base.rfind(break_char)
-            if last_break > best_break and last_break > available_length * 0.7:  # At least 70% of available space
-                best_break = last_break + len(break_char)
-                break
-
-        if best_break > 0:
-            truncated_base = truncated_base[:best_break].rstrip()
-        else:
-            # No good breaking point found, just truncate and add ellipsis
-            truncated_base = truncated_base[:available_length-3] + "..."
-
-        # Add back preserved tokens
-        if preserved_tokens:
-            result = truncated_base + " " + " ".join(preserved_tokens)
-        else:
-            result = truncated_base
-
-        return result
+        return truncated
 
     def get_mentions(
         self, since_id: Optional[str] = None
@@ -136,26 +82,19 @@ class TwitterClient:
     def post_reply(self, text: str, reply_to_id: str) -> Optional[Any]:
         """Posts a tweet as a reply to a specific tweet."""
         try:
-            # Validate and truncate if necessary
-            if not self._validate_tweet_length(text):
-                print(f"⚠️  Reply too long ({len(text)} chars), truncating...")
-                text = self._smart_truncate(text)
+            # Prepare and validate the reply
+            prepared_text = self._prepare_tweet(text, "Reply")
 
-            print(f"Posting reply ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
+            print(f"Posting reply ({len(prepared_text)} chars): {prepared_text[:50]}{'...' if len(prepared_text) > 50 else ''}")
             self._rate_limit_wait()
             response = self.client.create_tweet(
-                text=text, in_reply_to_tweet_id=reply_to_id
+                text=prepared_text, in_reply_to_tweet_id=reply_to_id
             )
-            if (
-                response
-                and hasattr(response, "data")
-                and getattr(response, "data", None)
-            ):
+
+            if response and hasattr(response, "data") and getattr(response, "data", None):
                 tweet_data = getattr(response, "data", {})
                 if isinstance(tweet_data, dict) and "id" in tweet_data:
-                    print(
-                        f"Posted reply to {reply_to_id}. New tweet ID: {tweet_data['id']}"
-                    )
+                    print(f"Posted reply to {reply_to_id}. New tweet ID: {tweet_data['id']}")
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting reply: {e}")
@@ -165,19 +104,16 @@ class TwitterClient:
     def post_tweet(self, text: str) -> Optional[Any]:
         """Posts a new, original tweet."""
         try:
-            # Validate and truncate if necessary
-            if not self._validate_tweet_length(text):
-                print(f"⚠️  Tweet too long ({len(text)} chars), truncating...")
-                text = self._smart_truncate(text)
+            # Prepare and validate the tweet
+            prepared_text = self._prepare_tweet(text, "Tweet")
 
-            print(f"Posting tweet ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
+            validation = self.validator.validate_tweet(prepared_text)
+            print(f"Posting tweet ({validation['weighted_length']} weighted chars, {validation['url_count']} URLs): {prepared_text[:50]}{'...' if len(prepared_text) > 50 else ''}")
+
             self._rate_limit_wait()
-            response = self.client.create_tweet(text=text)
-            if (
-                response
-                and hasattr(response, "data")
-                and getattr(response, "data", None)
-            ):
+            response = self.client.create_tweet(text=prepared_text)
+
+            if response and hasattr(response, "data") and getattr(response, "data", None):
                 tweet_data = getattr(response, "data", {})
                 if isinstance(tweet_data, dict) and "id" in tweet_data:
                     print(f"Posted new tweet. ID: {tweet_data['id']}")
@@ -211,21 +147,16 @@ class TwitterClient:
             media = api_v1.media_upload(filename="generated_image.jpg", file=image_data)
             print(f"Uploaded image with media ID: {media.media_id}")
 
-            # Post the tweet with the image using v2 API
-            # Validate and truncate if necessary
-            if not self._validate_tweet_length(text):
-                print(f"⚠️  Tweet with image too long ({len(text)} chars), truncating...")
-                text = self._smart_truncate(text)
+            # Prepare and validate the tweet text
+            prepared_text = self._prepare_tweet(text, "Tweet with image")
 
-            print(f"Posting tweet with image ({len(text)} chars): {text[:50]}{'...' if len(text) > 50 else ''}")
+            validation = self.validator.validate_tweet(prepared_text)
+            print(f"Posting tweet with image ({validation['weighted_length']} weighted chars): {prepared_text[:50]}{'...' if len(prepared_text) > 50 else ''}")
+
             self._rate_limit_wait()
-            response = self.client.create_tweet(text=text, media_ids=[media.media_id])
+            response = self.client.create_tweet(text=prepared_text, media_ids=[media.media_id])
 
-            if (
-                response
-                and hasattr(response, "data")
-                and getattr(response, "data", None)
-            ):
+            if response and hasattr(response, "data") and getattr(response, "data", None):
                 tweet_data = getattr(response, "data", {})
                 if isinstance(tweet_data, dict) and "id" in tweet_data:
                     print(f"Posted tweet with image. ID: {tweet_data['id']}")
@@ -256,44 +187,99 @@ class TwitterClient:
             duration_minutes: Poll duration in minutes (default 24 hours)
         """
         try:
-            # Validate options
-            if len(options) < 2 or len(options) > 4:
-                print(f"Error: Poll must have 2-4 options, got {len(options)}")
-                return None
+            # Validate poll options
+            valid, validated_options, errors = self.validator.validate_poll_options(options)
 
-            # Validate option length
-            for i, option in enumerate(options):
-                if len(option) > 25:
-                    print(
-                        f"Error: Poll option {i + 1} is too long ({len(option)} chars): {option}"
-                    )
+            if errors:
+                for error in errors:
+                    print(f"Poll validation error: {error}")
+
+                if not valid:
+                    print("Poll validation failed, cannot post")
                     return None
 
-            # Validate and truncate poll question if necessary
-            if not self._validate_tweet_length(question):
-                print(f"⚠️  Poll question too long ({len(question)} chars), truncating...")
-                question = self._smart_truncate(question)
+            # Prepare and validate the poll question
+            prepared_question = self._prepare_tweet(question, "Poll question")
 
-            print(f"Posting poll ({len(question)} chars): {question[:50]}{'...' if len(question) > 50 else ''}")
+            validation = self.validator.validate_tweet(prepared_question)
+            print(f"Posting poll ({validation['weighted_length']} weighted chars): {prepared_question[:50]}{'...' if len(prepared_question) > 50 else ''}")
+            print(f"Poll options: {validated_options}")
+
             self._rate_limit_wait()
             response = self.client.create_tweet(
-                text=question,
-                poll_options=options,
+                text=prepared_question,
+                poll_options=validated_options,
                 poll_duration_minutes=duration_minutes,
             )
 
-            if (
-                response
-                and hasattr(response, "data")
-                and getattr(response, "data", None)
-            ):
+            if response and hasattr(response, "data") and getattr(response, "data", None):
                 tweet_data = getattr(response, "data", {})
                 if isinstance(tweet_data, dict) and "id" in tweet_data:
-                    print(f"Posted poll. ID: {tweet_data['id']}, Options: {options}")
+                    print(f"Posted poll. ID: {tweet_data['id']}")
             return response
         except tweepy.TweepyException as e:
             print(f"Error posting poll: {e}")
             traceback.print_exc()
+            return None
+
+    def post_thread(self, tweets: List[str]) -> Optional[List[Any]]:
+        """
+        Posts a series of tweets as a thread.
+
+        Args:
+            tweets: List of tweet texts to post as a thread
+
+        Returns:
+            List of tweet responses or None if error
+        """
+        if not tweets:
+            print("Error: No tweets provided for thread")
+            return None
+
+        try:
+            # Validate and prepare all tweets in the thread
+            prepared_tweets = self.validator.prepare_thread(tweets)
+
+            responses = []
+            previous_tweet_id = None
+
+            for i, tweet_text in enumerate(prepared_tweets):
+                validation = self.validator.validate_tweet(tweet_text)
+                print(f"Posting thread tweet {i + 1}/{len(prepared_tweets)} ({validation['weighted_length']} weighted chars): {tweet_text[:50]}{'...' if len(tweet_text) > 50 else ''}")
+
+                if previous_tweet_id is None:
+                    # First tweet in the thread
+                    self._rate_limit_wait()
+                    response = self.client.create_tweet(text=tweet_text)
+                else:
+                    # Reply to the previous tweet
+                    self._rate_limit_wait()
+                    response = self.client.create_tweet(
+                        text=tweet_text, in_reply_to_tweet_id=previous_tweet_id
+                    )
+
+                if response and hasattr(response, "data") and getattr(response, "data", None):
+                    tweet_data = getattr(response, "data", {})
+                    if isinstance(tweet_data, dict) and "id" in tweet_data:
+                        previous_tweet_id = tweet_data["id"]
+                        responses.append(response)
+                        print(f"Posted thread tweet {i + 1}/{len(prepared_tweets)}. ID: {tweet_data['id']}")
+                    else:
+                        print(f"Error: Invalid response format for tweet {i + 1}")
+                        break
+                else:
+                    print(f"Error: Failed to post tweet {i + 1}")
+                    break
+
+            if responses:
+                print(f"Successfully posted thread with {len(responses)} tweets")
+                return responses
+            else:
+                print("Failed to post any tweets in thread")
+                return None
+
+        except tweepy.TweepyException as e:
+            print(f"Error posting thread: {e}")
             return None
 
     def get_followed_accounts(self) -> Optional[List[tweepy.User]]:
@@ -306,9 +292,7 @@ class TwitterClient:
             print(response)
             return getattr(response, "data", None) if response else None
         except Exception as e:
-            print(
-                f"Error fetching followed accounts: {e}. Consider using manual list in config."
-            )
+            print(f"Error fetching followed accounts: {e}. Consider using manual list in config.")
             return None
 
     def get_user_timeline(
@@ -352,72 +336,4 @@ class TwitterClient:
             return getattr(tweets, "data", None) if tweets else None
         except Exception as e:
             print(f"Error searching tweets with query '{query}': {e}")
-            return None
-
-    def post_thread(self, tweets: List[str]) -> Optional[List[Any]]:
-        """
-        Posts a series of tweets as a thread.
-
-        Args:
-            tweets: List of tweet texts to post as a thread
-
-        Returns:
-            List of tweet responses or None if error
-        """
-        if not tweets:
-            print("Error: No tweets provided for thread")
-            return None
-
-        try:
-            responses = []
-            previous_tweet_id = None
-
-            for i, tweet_text in enumerate(tweets):
-                # Validate and truncate if necessary
-                if not self._validate_tweet_length(tweet_text):
-                    print(f"⚠️  Thread tweet {i + 1} too long ({len(tweet_text)} chars), truncating...")
-                    tweet_text = self._smart_truncate(tweet_text)
-                    tweets[i] = tweet_text  # Update the list with truncated version
-
-                print(f"Posting thread tweet {i + 1}/{len(tweets)} ({len(tweet_text)} chars): {tweet_text[:50]}{'...' if len(tweet_text) > 50 else ''}")
-
-                if previous_tweet_id is None:
-                    # First tweet in the thread
-                    self._rate_limit_wait()
-                    response = self.client.create_tweet(text=tweet_text)
-                else:
-                    # Reply to the previous tweet
-                    self._rate_limit_wait()
-                    response = self.client.create_tweet(
-                        text=tweet_text, in_reply_to_tweet_id=previous_tweet_id
-                    )
-
-                if (
-                    response
-                    and hasattr(response, "data")
-                    and getattr(response, "data", None)
-                ):
-                    tweet_data = getattr(response, "data", {})
-                    if isinstance(tweet_data, dict) and "id" in tweet_data:
-                        previous_tweet_id = tweet_data["id"]
-                        responses.append(response)
-                        print(
-                            f"Posted thread tweet {i + 1}/{len(tweets)}. ID: {tweet_data['id']}"
-                        )
-                    else:
-                        print(f"Error: Invalid response format for tweet {i + 1}")
-                        break
-                else:
-                    print(f"Error: Failed to post tweet {i + 1}")
-                    break
-
-            if responses:
-                print(f"Successfully posted thread with {len(responses)} tweets")
-                return responses
-            else:
-                print("Failed to post any tweets in thread")
-                return None
-
-        except tweepy.TweepyException as e:
-            print(f"Error posting thread: {e}")
             return None

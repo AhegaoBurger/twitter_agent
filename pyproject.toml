@@ -17,6 +17,8 @@ dependencies = [
     "replicate>=1.0.7",
     "sqlalchemy>=2.0.0",
     "tweepy>=4.15.0",
+    "twitter-text-parser>=3.0.0",
+    "setuptools>=80.9.0",
 ]
 
 [tool.pyright]
