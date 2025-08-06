@@ -1,7 +1,6 @@
 artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
 Scheduler started. First cycle will run immediately.
 Starting new cycle...
-Using OpenAI API key from environment variable: sk-5F8yDZsORpGKkgqdlNph7dxPArTy/FkMWAW4wnBoJgAIon33IuHb/NlKc7teklaRr5Xg702fH6nvjS99xqqqk8EGsFgm5j7bfgLo6xhl0g0=
 Using OpenAI API base URL from environment variable: https://router.requesty.ai/v1
 Checking for news signals...
 --- Starting Mention Processing ---
