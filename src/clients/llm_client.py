@@ -6,19 +6,12 @@ from pydantic import SecretStr
 import replicate
 from typing import Optional, Dict, List, Any
 from utils import load_system_prompt, load_human_prompt
-from twitter_text import parse_tweet, extract_urls_with_indices
+from utils.twitter_validation import TwitterValidator
 
 
 class LLMClient:
     def __init__(self):
-        # if config.LLM_API_KEY is not None:
-        #     # environ["OPENAI_API_KEY"] = requesty_api_key
-        #     print(
-        #         f"Using OpenAI API key from environment variable: {config.LLM_API_KEY}"
-        #     )
-
         if config.LLM_BASE_URL is not None:
-            # environ["OPENAI_BASE_URL"] = requesty_base_url
             print(
                 f"Using OpenAI API base URL from environment variable: {config.LLM_BASE_URL}"
             )
@@ -35,74 +28,13 @@ class LLMClient:
         # Initialize Replicate client for image generation
         if config.REPLICATE_API_TOKEN:
             import os
-
             os.environ["REPLICATE_API_TOKEN"] = config.REPLICATE_API_TOKEN
 
         # Load system prompt from markdown file
         self.system_prompt = load_system_prompt()
 
-    def _validate_tweet(self, text: str) -> Dict[str, Any]:
-        """
-        Validates tweet text using Twitter's official text processing rules.
-
-        Args:
-            text: The tweet text to validate
-
-        Returns:
-            Dictionary with validation results:
-            {
-                'valid': bool,
-                'weighted_length': int,
-                'display_range_start': int,
-                'display_range_end': int,
-                'valid_range_start': int,
-                'valid_range_end': int,
-                'is_valid': bool,
-                'permillage': int
-            }
-        """
-        try:
-            parsed = parse_tweet(text)
-            return {
-                'valid': parsed.valid,
-                'weighted_length': parsed.weightedLength,
-                'display_range_start': parsed.displayRangeStart,
-                'display_range_end': parsed.displayRangeEnd,
-                'valid_range_start': parsed.validRangeStart,
-                'valid_range_end': parsed.validRangeEnd,
-                'is_valid': parsed.valid,
-                'permillage': parsed.permillage
-            }
-        except Exception as e:
-            print(f"Error parsing tweet: {e}")
-            # Fallback validation - assume invalid if parsing fails
-            return {
-                'valid': False,
-                'weighted_length': len(text),
-                'display_range_start': 0,
-                'display_range_end': len(text),
-                'valid_range_start': 0,
-                'valid_range_end': len(text),
-                'is_valid': False,
-                'permillage': 0
-            }
-
-    def _get_url_count(self, text: str) -> int:
-        """
-        Get the count of URLs in the text (useful for debugging).
-
-        Args:
-            text: The tweet text to analyze
-
-        Returns:
-            Number of URLs found
-        """
-        try:
-            urls = extract_urls_with_indices(text)
-            return len(urls)
-        except Exception as e:
-            print(f"Error extracting URLs: {e}")
-            return 0
+        # Initialize the shared Twitter validator
+        self.validator = TwitterValidator()
 
     def _generate_with_retry(self, human_prompt: str, context: Dict, max_retries: int = 2) -> str:
         """
@@ -121,7 +53,7 @@ class LLMClient:
         for attempt in range(max_retries + 1):
             # Modify prompt for retries to emphasize brevity
             if attempt > 0:
-                brevity_reminder = "\n\nIMPORTANT: Your previous response was too long for Twitter. This attempt must pass Twitter's character limit rules. Be extremely concise while maintaining impact. Remember that URLs count as 23 characters each."
+                brevity_reminder = "\n\nIMPORTANT: Your previous response was too long. Be EXTREMELY concise. Remember URLs count as 23 characters each in Twitter's system."
                 modified_prompt = human_prompt + brevity_reminder
             else:
                 modified_prompt = human_prompt
@@ -145,94 +77,20 @@ class LLMClient:
             # Clean up content
             content = content.strip()
 
-            # Validate using Twitter's official rules
-            validation = self._validate_tweet(content)
+            # Validate using shared validator
+            validation = self.validator.validate_tweet(content)
 
             if validation['valid']:
                 if attempt > 0:
-                    print(f"✅ Retry {attempt} successful - tweet passes Twitter validation")
-                print(f"📊 Tweet stats: {validation['weighted_length']} weighted chars, valid range: {validation['valid_range_start']}-{validation['valid_range_end']}")
+                    print(f"✅ Retry {attempt} successful - tweet passes validation")
+                print(f"📊 Tweet stats: {validation['weighted_length']} weighted chars, {validation['url_count']} URLs")
                 return content
             else:
-                url_count = self._get_url_count(content)
-                print(f"⚠️  Attempt {attempt + 1} invalid - weighted length: {validation['weighted_length']}, URLs: {url_count}")
+                print(f"⚠️  Attempt {attempt + 1} invalid - weighted length: {validation['weighted_length']}, URLs: {validation['url_count']}")
 
-        # If all retries failed, return truncated version
+        # If all retries failed, use smart truncate from shared validator
         print("❌ All retry attempts failed, returning intelligently truncated version")
-        return self._smart_truncate(content)
-
-    def _smart_truncate(self, text: str) -> str:
-        """
-        Intelligently truncates text to pass Twitter validation while preserving important elements.
-
-        Args:
-            text: The original text
-
-        Returns:
-            Truncated text that passes Twitter validation
-        """
-        # Get current validation state
-        validation = self._validate_tweet(text)
-
-        if validation['valid']:
-            return text
-
-        # Important tokens to try to preserve
-        important_tokens = ['$CECIL', '@CecilDAO']
-        preserved_tokens = []
-
-        for token in important_tokens:
-            if token.lower() in text.lower():
-                preserved_tokens.append(token)
-
-        # Start with the valid range if available
-        if validation['valid_range_end'] > 0:
-            base_text = text[:validation['valid_range_end']]
-        else:
-            # Fallback: try different truncation lengths
-            base_text = text[:200]  # Start with a reasonable length
-
-        # Iteratively truncate until we find a valid length
-        for length in range(len(base_text), 50, -10):  # Reduce by 10 chars each time
-            test_text = text[:length]
-
-            # Try to find a good breaking point
-            breaking_points = ['. ', '! ', '? ', ': ', '; ', ', ', ' ']
-            best_break = 0
-
-            for break_char in breaking_points:
-                last_break = test_text.rfind(break_char)
-                if last_break > best_break and last_break > length * 0.6:
-                    best_break = last_break + len(break_char)
-                    break
-
-            if best_break > 0:
-                truncated_text = test_text[:best_break].rstrip()
-            else:
-                truncated_text = test_text.rstrip()
-
-            # Add ellipsis if we had to cut
-            if len(truncated_text) < len(text) - 10:
-                truncated_text += "..."
-
-            # Add back important tokens if there's space
-            temp_text = truncated_text
-            for token in preserved_tokens:
-                test_with_token = temp_text + " " + token
-                if self._validate_tweet(test_with_token)['valid']:
-                    temp_text = test_with_token
-
-            # Final validation
-            if self._validate_tweet(temp_text)['valid']:
-                print(f"📝 Successfully truncated to {self._validate_tweet(temp_text)['weighted_length']} weighted chars")
-                return temp_text
-
-        # Last resort: very basic truncation
-        basic_truncated = text[:100] + "... $CECIL"
-        if self._validate_tweet(basic_truncated)['valid']:
-            return basic_truncated
-        else:
-            return text[:100] + "..."
+        return self.validator.smart_truncate(content)
 
     def generate_reply(self, mention_text: str) -> str:
         """Generates a contextual reply to a user's mention."""
@@ -244,24 +102,61 @@ class LLMClient:
             human_prompt, {}, max_retries=2
         )
 
-        validation = self._validate_tweet(content)
+        validation = self.validator.validate_tweet(content)
         print(f"Generated reply (weighted length: {validation['weighted_length']}): {content[:50]}{'...' if len(content) > 50 else ''}")
         return content
 
     def generate_post_from_news(self, article_title: str, article_url: str) -> str:
-        """Generates a tweet reacting to a news article."""
-        human_prompt = load_human_prompt(
-            "news_reaction_prompt.md", title=article_title, url=article_url
-        )
+        """
+        Generates a tweet reacting to a news article with proper URL handling.
+        """
+        # Calculate available space for text (URLs count as 23 chars)
+        available_chars = TwitterValidator.MAX_TWEET_LENGTH - TwitterValidator.TWITTER_URL_LENGTH - 1
 
+        # Create prompt that accounts for URL length
+        human_prompt = f"""Create a tweet about this news: "{article_title}"
+
+IMPORTANT CONSTRAINTS:
+- The tweet text must be under {available_chars} characters (the URL will be added automatically)
+- Do NOT include the URL in your response
+- Focus on the key point and connection to Cecil's legacy
+- Use 1-2 relevant emojis
+- Be concise and impactful
+
+Write ONLY the tweet text, no URL."""
+
+        # Generate the content
         content = self._generate_with_retry(
             human_prompt, {}, max_retries=2
         )
 
-        validation = self._validate_tweet(content)
-        url_count = self._get_url_count(content)
-        print(f"Generated news post (weighted length: {validation['weighted_length']}, URLs: {url_count}): {content[:50]}{'...' if len(content) > 50 else ''}")
-        return content
+        # Remove any URLs that might have been included despite instructions
+        urls = self.validator.extract_urls(content)
+        for url in urls:
+            content = content.replace(url, '').strip()
+
+        # Clean up extra spaces
+        content = ' '.join(content.split())
+
+        # Validate that content + URL will fit
+        test_with_url = f"{content} {article_url}"
+        validation = self.validator.validate_tweet(test_with_url)
+
+        if not validation['valid']:
+            # Truncate to fit with URL
+            content = self.validator.smart_truncate(content, add_url=article_url)
+            # Remove the URL from truncated version since we'll add it back
+            if article_url in content:
+                content = content.replace(article_url, '').strip()
+
+        # Add the URL
+        final_tweet = f"{content} {article_url}"
+
+        # Final validation
+        final_validation = self.validator.validate_tweet(final_tweet)
+        print(f"Generated news post (weighted length: {final_validation['weighted_length']}, URLs: {final_validation['url_count']}): {final_tweet[:50]}{'...' if len(final_tweet) > 50 else ''}")
+
+        return final_tweet
 
     def generate_scheduled_post(self, topic: str) -> str:
         """Generates a tweet based on a scheduled topic."""
@@ -271,7 +166,7 @@ class LLMClient:
             human_prompt, {}, max_retries=2
         )
 
-        validation = self._validate_tweet(content)
+        validation = self.validator.validate_tweet(content)
         print(f"Generated scheduled post (weighted length: {validation['weighted_length']}): {content[:50]}{'...' if len(content) > 50 else ''}")
         return content
 
@@ -314,20 +209,15 @@ class LLMClient:
             question = f"What's your view on {topic}? #CecilDAO $CECIL"
             options = ["Strongly agree", "Agree", "Disagree", "Need more info"]
 
-        # Validate question length
-        question_validation = self._validate_tweet(question)
+        # Validate question using shared validator
+        question_validation = self.validator.validate_tweet(question)
         if not question_validation['valid']:
-            question = self._smart_truncate(question)
+            question = self.validator.smart_truncate(question)
 
-        # Validate each option (polls have shorter limits for options)
-        validated_options = []
-        for option in options:
-            if len(option) <= 25:  # Twitter poll option limit
-                validated_options.append(option)
-            else:
-                validated_options.append(option[:22] + "...")
+        # Validate options using shared validator
+        _, validated_options, _ = self.validator.validate_poll_options(options)
 
-        question_validation = self._validate_tweet(question)
+        question_validation = self.validator.validate_tweet(question)
         print(f"Generated poll question (weighted length: {question_validation['weighted_length']}): {question[:50]}{'...' if len(question) > 50 else ''}")
         print(f"Generated poll options: {validated_options}")
         return {"question": question, "options": validated_options}
@@ -342,7 +232,7 @@ class LLMClient:
             human_prompt, {}, max_retries=2
         )
 
-        validation = self._validate_tweet(content)
+        validation = self.validator.validate_tweet(content)
         print(f"Generated proactive reply (weighted length: {validation['weighted_length']}): {content[:50]}{'...' if len(content) > 50 else ''}")
         return content
 
@@ -449,35 +339,27 @@ class LLMClient:
             if line and len(line) > 3 and line[0].isdigit() and line[1] == ".":
                 # Extract the tweet text after the number
                 tweet_text = line[3:].strip()  # Remove "1. " or "2. " etc.
-
-                # Validate each tweet in the thread
-                validation = self._validate_tweet(tweet_text)
-                if validation['valid']:
-                    tweets.append(tweet_text)
-                else:
-                    # Truncate invalid tweets
-                    truncated_tweet = self._smart_truncate(tweet_text)
-                    tweets.append(truncated_tweet)
+                tweets.append(tweet_text)
 
         # Fallback: if no valid tweets found, create a simple single tweet
         if not tweets:
             fallback_tweet = f"Let's talk about {topic}! 🧵 This is an important topic for lion conservation. $CECIL"
-            validation = self._validate_tweet(fallback_tweet)
-            if validation['valid']:
-                tweets = [fallback_tweet]
-            else:
-                tweets = [self._smart_truncate(fallback_tweet)]
+            tweets = [fallback_tweet]
 
-        print(f"Generated thread with {len(tweets)} tweets:")
-        for i, tweet in enumerate(tweets, 1):
-            validation = self._validate_tweet(tweet)
+        # Validate and prepare thread using shared validator
+        validated_tweets = self.validator.prepare_thread(tweets)
+
+        print(f"Generated thread with {len(validated_tweets)} tweets:")
+        for i, tweet in enumerate(validated_tweets, 1):
+            validation = self.validator.validate_tweet(tweet)
             print(f"  Tweet {i} (weighted length: {validation['weighted_length']}): {tweet[:50]}{'...' if len(tweet) > 50 else ''}")
 
-        return tweets
+        return validated_tweets
 
     def validate_before_posting(self, text: str) -> Dict[str, Any]:
         """
         Public method to validate tweet text before posting.
+        Uses shared validator for consistency.
 
         Args:
             text: Tweet text to validate
@@ -485,11 +367,4 @@ class LLMClient:
         Returns:
             Validation results with additional context
         """
-        validation = self._validate_tweet(text)
-
-        return {
-            **validation,
-            'url_count': self._get_url_count(text),
-            'character_count': len(text),
-            'ready_to_post': validation['valid']
-        }
+        return self.validator.validate_tweet(text)
