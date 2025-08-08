@@ -10,9 +10,9 @@ from typing import Optional, Dict, Any, Callable
 from datetime import datetime, timedelta
 import logging
 from telegram import (
-    Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup,
-    ParseMode
+    Bot, Update, InlineKeyboardButton, InlineKeyboardMarkup
 )
+from telegram.constants import ParseMode
 from telegram.ext import (
     Application, CommandHandler, CallbackQueryHandler,
     MessageHandler, filters, ContextTypes
@@ -31,6 +31,10 @@ class TelegramApprovalClient:
         self.approved_user_ids = config.TELEGRAM_APPROVED_USER_IDS
         self.approval_timeout_minutes = config.APPROVAL_TIMEOUT_MINUTES
 
+        # Validate token
+        if not self.bot_token:
+            raise ValueError("TELEGRAM_BOT_TOKEN is not configured")
+
         # Store pending approvals in memory (could be Redis in production)
         self.pending_approvals: Dict[str, Dict[str, Any]] = {}
 
@@ -39,11 +43,15 @@ class TelegramApprovalClient:
 
         # Initialize the bot
         self.bot = Bot(token=self.bot_token)
-        self.app = None
-        self.loop = None
+        self.app: Optional[Application] = None
+        self.loop: Optional[asyncio.AbstractEventLoop] = None
 
     async def start_bot(self):
         """Start the Telegram bot in async mode."""
+        if not self.bot_token:
+            logger.error("Cannot start bot: TELEGRAM_BOT_TOKEN is not configured")
+            return
+
         self.app = Application.builder().token(self.bot_token).build()
 
         # Add command handlers
@@ -63,7 +71,8 @@ class TelegramApprovalClient:
         # Start polling
         await self.app.initialize()
         await self.app.start()
-        await self.app.updater.start_polling()
+        if self.app.updater:
+            await self.app.updater.start_polling()
 
         logger.info("Telegram bot started and polling for updates")
 
@@ -83,37 +92,46 @@ class TelegramApprovalClient:
 
     async def _handle_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle the /start command."""
+        if not update.effective_user:
+            return
+
         user_id = update.effective_user.id
 
         if user_id not in self.approved_user_ids:
-            await update.message.reply_text(
-                "⛔ Unauthorized. Your user ID is not approved for this bot.\n"
-                f"Your ID: {user_id}"
-            )
+            if update.message:
+                await update.message.reply_text(
+                    "⛔ Unauthorized. Your user ID is not approved for this bot.\n"
+                    f"Your ID: {user_id}"
+                )
             return
 
-        await update.message.reply_text(
-            "🦁 *Cecil DAO Tweet Approval Bot*\n\n"
-            "I'll send you tweets for approval before they're posted.\n\n"
-            "Commands:\n"
-            "/status - Check pending approvals\n"
-            "/help - Show this help message\n\n"
-            "When you receive a tweet for approval, you can:\n"
-            "✅ Approve - Post the tweet\n"
-            "❌ Reject - Cancel the tweet\n"
-            "✏️ Edit - Request changes\n",
-            parse_mode=ParseMode.MARKDOWN
-        )
+        if update.message:
+            await update.message.reply_text(
+                "🦁 *Cecil DAO Tweet Approval Bot*\n\n"
+                "I'll send you tweets for approval before they're posted.\n\n"
+                "Commands:\n"
+                "/status - Check pending approvals\n"
+                "/help - Show this help message\n\n"
+                "When you receive a tweet for approval, you can:\n"
+                "✅ Approve - Post the tweet\n"
+                "❌ Reject - Cancel the tweet\n"
+                "✏️ Edit - Request changes\n",
+                parse_mode=ParseMode.MARKDOWN
+            )
 
     async def _handle_status(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle the /status command."""
+        if not update.effective_user:
+            return
+
         user_id = update.effective_user.id
 
         if user_id not in self.approved_user_ids:
             return
 
         if not self.pending_approvals:
-            await update.message.reply_text("No pending approvals at the moment.")
+            if update.message:
+                await update.message.reply_text("No pending approvals at the moment.")
             return
 
         status_text = f"📊 *Pending Approvals:* {len(self.pending_approvals)}\n\n"
@@ -124,7 +142,8 @@ class TelegramApprovalClient:
             status_text += f"  Type: {data.get('post_type', 'unknown')}\n"
             status_text += f"  Time left: {time_left}\n\n"
 
-        await update.message.reply_text(status_text, parse_mode=ParseMode.MARKDOWN)
+        if update.message:
+            await update.message.reply_text(status_text, parse_mode=ParseMode.MARKDOWN)
 
     async def _handle_help(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle the /help command."""
@@ -133,6 +152,9 @@ class TelegramApprovalClient:
     async def _handle_button_callback(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle button callbacks for approval/rejection/edit."""
         query = update.callback_query
+        if not query or not query.from_user:
+            return
+
         user_id = query.from_user.id
 
         if user_id not in self.approved_user_ids:
@@ -142,6 +164,9 @@ class TelegramApprovalClient:
         await query.answer()
 
         # Parse callback data
+        if not query.data:
+            return
+
         data = json.loads(query.data)
         action = data['action']
         approval_id = data['id']
@@ -221,9 +246,15 @@ class TelegramApprovalClient:
 
     async def _handle_feedback_message(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle feedback messages for tweets awaiting edits."""
+        if not update.effective_user:
+            return
+
         user_id = update.effective_user.id
 
         if user_id not in self.approved_user_ids:
+            return
+
+        if not update.message:
             return
 
         # Find approval awaiting feedback from this chat
@@ -238,7 +269,7 @@ class TelegramApprovalClient:
                 approval_data = data
                 break
 
-        if not approval_id:
+        if not approval_id or not update.message.text:
             # No pending feedback request
             return
 
@@ -436,7 +467,7 @@ class TelegramApprovalClient:
 
     def stop_bot(self):
         """Stop the Telegram bot."""
-        if self.app:
+        if self.app and self.loop:
             asyncio.run_coroutine_threadsafe(
                 self.app.stop(),
                 self.loop

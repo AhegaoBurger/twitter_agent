@@ -1,4 +1,5 @@
-# src/bot.py - Modified version with human approval integration
+# src/bot.py
+# Modified version with human approval integration
 from database.client import PostgresClient
 from clients.twitter_client import TwitterClient
 from clients.llm_client import LLMClient
@@ -71,7 +72,7 @@ class CecilDAOBot:
                         elif approval_status == ApprovalStatus.FEEDBACK:
                             # Regenerate with feedback
                             print(f"Received feedback: {feedback}")
-                            if config.APPROVAL_RETRY_ON_FEEDBACK:
+                            if config.APPROVAL_RETRY_ON_FEEDBACK and feedback:
                                 reply_content = self._regenerate_with_feedback(
                                     reply_content, feedback, "reply"
                                 )
@@ -203,7 +204,7 @@ class CecilDAOBot:
                 return
             elif approval_status == ApprovalStatus.FEEDBACK:
                 print(f"Received feedback for poll: {feedback}")
-                if config.APPROVAL_RETRY_ON_FEEDBACK:
+                if config.APPROVAL_RETRY_ON_FEEDBACK and feedback:
                     # Regenerate poll with feedback
                     poll_data = self._regenerate_poll_with_feedback(poll_data, feedback)
                     question = poll_data.get("question", "")
@@ -262,7 +263,7 @@ class CecilDAOBot:
                 return
             elif approval_status == ApprovalStatus.FEEDBACK:
                 print(f"Received feedback: {feedback}")
-                if config.APPROVAL_RETRY_ON_FEEDBACK:
+                if config.APPROVAL_RETRY_ON_FEEDBACK and feedback:
                     # Regenerate content with feedback
                     content = self._regenerate_with_feedback(content, feedback, post_type)
 
@@ -331,7 +332,7 @@ class CecilDAOBot:
                 return
             elif approval_status == ApprovalStatus.FEEDBACK:
                 print(f"Received feedback for thread: {feedback}")
-                if config.APPROVAL_RETRY_ON_FEEDBACK:
+                if config.APPROVAL_RETRY_ON_FEEDBACK and feedback:
                     # Regenerate thread with feedback
                     tweets = self._regenerate_thread_with_feedback(tweets, feedback)
 
@@ -397,16 +398,20 @@ class CecilDAOBot:
             response = self.llm_client.llm.invoke(prompt)
             if hasattr(response, "content"):
                 new_content = response.content
+                if isinstance(new_content, str):
+                    new_content_str = new_content
+                else:
+                    new_content_str = str(new_content)
             else:
-                new_content = str(response)
+                new_content_str = str(response)
 
             # Validate the new content
-            validation = self.llm_client.validate_before_posting(new_content)
+            validation = self.llm_client.validate_before_posting(new_content_str)
             if validation['valid']:
-                return new_content
+                return new_content_str
             else:
                 # Truncate if needed
-                return self.llm_client.validator.smart_truncate(new_content)
+                return self.llm_client.validator.smart_truncate(new_content_str)
 
         except Exception as e:
             print(f"Error regenerating content with feedback: {e}")
@@ -440,11 +445,15 @@ class CecilDAOBot:
             response = self.llm_client.llm.invoke(prompt)
             if hasattr(response, "content"):
                 content = response.content
+                if isinstance(content, str):
+                    content_str = content
+                else:
+                    content_str = str(content)
             else:
-                content = str(response)
+                content_str = str(response)
 
             # Parse the response
-            lines = content.strip().split("\n")
+            lines = content_str.strip().split("\n")
             new_question = ""
             new_options = []
 
@@ -489,11 +498,15 @@ class CecilDAOBot:
             response = self.llm_client.llm.invoke(prompt)
             if hasattr(response, "content"):
                 content = response.content
+                if isinstance(content, str):
+                    content_str = content
+                else:
+                    content_str = str(content)
             else:
-                content = str(response)
+                content_str = str(response)
 
             # Parse the response
-            lines = content.strip().split("\n")
+            lines = content_str.strip().split("\n")
             new_tweets = []
 
             for line in lines:
