@@ -137,3 +137,30 @@ HASHTAGS_TO_MONITOR = [
 MAX_TIMELINE_ENGAGEMENTS_PER_CYCLE = 2
 MAX_HASHTAG_ENGAGEMENTS_PER_CYCLE = 1
 MAX_PROACTIVE_ENGAGEMENTS_PER_DAY = 5
+
+
+# --- Human-in-the-Loop Approval Settings ---
+HUMAN_APPROVAL_ENABLED = os.getenv("HUMAN_APPROVAL_ENABLED", "true").lower() == "true"
+
+# Telegram Bot Configuration
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+TELEGRAM_APPROVED_USER_IDS = [
+    int(id.strip())
+    for id in os.getenv("TELEGRAM_APPROVED_USER_IDS", "").split(",")
+    if id.strip()
+]
+
+# Approval Settings
+APPROVAL_TIMEOUT_MINUTES = int(os.getenv("APPROVAL_TIMEOUT_MINUTES", "30"))  # 30 minutes default
+APPROVAL_RETRY_ON_FEEDBACK = os.getenv("APPROVAL_RETRY_ON_FEEDBACK", "true").lower() == "true"
+MAX_APPROVAL_RETRIES = int(os.getenv("MAX_APPROVAL_RETRIES", "2"))
+
+# Validate Telegram configuration if approval is enabled
+if HUMAN_APPROVAL_ENABLED:
+    if not TELEGRAM_BOT_TOKEN:
+        raise ValueError("HUMAN_APPROVAL_ENABLED is true but TELEGRAM_BOT_TOKEN is missing")
+    if not TELEGRAM_APPROVED_USER_IDS:
+        raise ValueError("HUMAN_APPROVAL_ENABLED is true but TELEGRAM_APPROVED_USER_IDS is missing")
+    print(f"Human approval enabled with {len(TELEGRAM_APPROVED_USER_IDS)} approved users")
+else:
+    print("Human approval is disabled - tweets will post automatically")

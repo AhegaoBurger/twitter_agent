@@ -19,6 +19,7 @@ dependencies = [
     "tweepy>=4.15.0",
     "twitter-text-parser>=3.0.0",
     "setuptools>=80.9.0",
+    "python-telegram-bot>=22.3",
 ]
 
 [tool.pyright]
