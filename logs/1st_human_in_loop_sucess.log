@@ -1,0 +1,276 @@
+(posting) artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Human approval enabled with 1 approved users
+/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/twitter_text/regexp/emoji.py:5: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+Scheduler started. Running every 1 minutes.
+First cycle will run immediately.
+Starting new cycle...
+Database client initialized successfully
+Using OpenAI API base URL from environment variable: https://openrouter.ai/api/v1
+Current file directory: /home/artur/Documents/origyn/posting/src/utils
+Source directory: /home/artur/Documents/origyn/posting/src
+Posting directory: /home/artur/Documents/origyn/posting
+Looking for prompt at: /home/artur/Documents/origyn/posting/prompts/cecil_dao_system_prompt.md
+Prompt file exists: True
+Checking for news signals...
+Parsing RSS feed https://panthera.org/feed/ for Panthera...
+Parsing RSS feed https://www.worldwildlife.org/species/lion/feed for WWF Lions...
+Parsing RSS feed https://www.awf.org/feed for AWF...
+Parsing RSS feed https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US%3Aen&oc=11&q=lion+conservation+zimbabwe for Google News...
+Found relevant article from Google News: 'Wildlife Conservation in Africa, Outrage in the West, and Cecil the Lion - Council on Foreign Relations' (Score: 8)
+Found relevant article from Google News: 'Zimbabwe Conservation Task Force Apologizes for Story About Jericho the Lion, Says He's 'Alive and Well' - ABC News' (Score: 7)
+--- Starting Mention Processing ---
+Processing mention 1953398453339406719 from @972932219961593859
+📊 Tweet stats: 219 weighted chars, 0 URLs
+Generated reply (weighted length: 219): Yo! We're building a future where lion conservatio...
+Requesting human approval for mention reply...
+Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-08-11 11:35:45 WEST)" skipped: maximum number of running instances reached (1)
+Posting reply (218 chars): Yo! We're building a future where lion conservatio...
+Posted reply to 1953398453339406719. New tweet ID: 1954854305795629410
+Processing mention 1954501142315925588 from @732780730368020480
+📊 Tweet stats: 188 weighted chars, 0 URLs
+Generated reply (weighted length: 188): You're spot on! The unity of a pride is powerful, ...
+Requesting human approval for mention reply...
+Posting reply (187 chars): You're spot on! The unity of a pride is powerful, ...
+Posted reply to 1954501142315925588. New tweet ID: 1954854373487489510
+--- Finished Mention Processing ---
+--- Cycle Finished in 89.93 seconds ---
+WARNING: Cycle took longer than expected (89.93s > 54.00s)
+Cycle finished in 92.03 seconds.
+Starting new cycle...
+Database client initialized successfully
+Using OpenAI API base URL from environment variable: https://openrouter.ai/api/v1
+Current file directory: /home/artur/Documents/origyn/posting/src/utils
+Source directory: /home/artur/Documents/origyn/posting/src
+Posting directory: /home/artur/Documents/origyn/posting
+Looking for prompt at: /home/artur/Documents/origyn/posting/prompts/cecil_dao_system_prompt.md
+Prompt file exists: True
+Checking for news signals...
+Exception happened while polling for updates.
+Traceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 115, in network_retry_loop
+    if not await do_action():
+           ^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 108, in do_action
+    return action_cb_task.result()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_updater.py", line 340, in polling_action_cb
+    updates = await self.bot.get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 670, in get_updates
+    updates = await super().get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 4611, in get_updates
+    await self._post(
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 698, in _post
+    return await self._do_post(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 370, in _do_post
+    return await super()._do_post(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 727, in _do_post
+    result = await request.post(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 197, in post
+    result = await self._request_wrapper(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 374, in _request_wrapper
+    raise exception
+telegram.error.Conflict: Conflict: terminated by other getUpdates request; make sure that only one bot instance is running
+Parsing RSS feed https://panthera.org/feed/ for Panthera...
+Parsing RSS feed https://www.worldwildlife.org/species/lion/feed for WWF Lions...
+Parsing RSS feed https://www.awf.org/feed for AWF...
+Parsing RSS feed https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US%3Aen&oc=11&q=lion+conservation+zimbabwe for Google News...
+Exception happened while polling for updates.
+Traceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 115, in network_retry_loop
+    if not await do_action():
+           ^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 108, in do_action
+    return action_cb_task.result()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_updater.py", line 340, in polling_action_cb
+    updates = await self.bot.get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 670, in get_updates
+    updates = await super().get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 4611, in get_updates
+    await self._post(
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 698, in _post
+    return await self._do_post(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 370, in _do_post
+    return await super()._do_post(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 727, in _do_post
+    result = await request.post(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 197, in post
+    result = await self._request_wrapper(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 374, in _request_wrapper
+    raise exception
+telegram.error.Conflict: Conflict: terminated by other getUpdates request; make sure that only one bot instance is running
+Exception happened while polling for updates.
+Traceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 115, in network_retry_loop
+    if not await do_action():
+           ^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 108, in do_action
+    return action_cb_task.result()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_updater.py", line 340, in polling_action_cb
+    updates = await self.bot.get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 670, in get_updates
+    updates = await super().get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 4611, in get_updates
+    await self._post(
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 698, in _post
+    return await self._do_post(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 370, in _do_post
+    return await super()._do_post(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 727, in _do_post
+    result = await request.post(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 197, in post
+    result = await self._request_wrapper(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 374, in _request_wrapper
+    raise exception
+telegram.error.Conflict: Conflict: terminated by other getUpdates request; make sure that only one bot instance is running
+Exception happened while polling for updates.
+Traceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 115, in network_retry_loop
+    if not await do_action():
+           ^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 108, in do_action
+    return action_cb_task.result()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_updater.py", line 340, in polling_action_cb
+    updates = await self.bot.get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 670, in get_updates
+    updates = await super().get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 4611, in get_updates
+    await self._post(
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 698, in _post
+    return await self._do_post(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 370, in _do_post
+    return await super()._do_post(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 727, in _do_post
+    result = await request.post(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 197, in post
+    result = await self._request_wrapper(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 374, in _request_wrapper
+    raise exception
+telegram.error.Conflict: Conflict: terminated by other getUpdates request; make sure that only one bot instance is running
+Exception happened while polling for updates.
+Traceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 115, in network_retry_loop
+    if not await do_action():
+           ^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 108, in do_action
+    return action_cb_task.result()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_updater.py", line 340, in polling_action_cb
+    updates = await self.bot.get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 670, in get_updates
+    updates = await super().get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 4611, in get_updates
+    await self._post(
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 698, in _post
+    return await self._do_post(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 370, in _do_post
+    return await super()._do_post(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 727, in _do_post
+    result = await request.post(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 197, in post
+    result = await self._request_wrapper(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 374, in _request_wrapper
+    raise exception
+telegram.error.Conflict: Conflict: terminated by other getUpdates request; make sure that only one bot instance is running
+^CScheduler stopped by user.
+Exception happened while polling for updates.
+Traceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 115, in network_retry_loop
+    if not await do_action():
+           ^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_utils/networkloop.py", line 108, in do_action
+    return action_cb_task.result()
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_updater.py", line 340, in polling_action_cb
+    updates = await self.bot.get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 670, in get_updates
+    updates = await super().get_updates(
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 4611, in get_updates
+    await self._post(
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 698, in _post
+    return await self._do_post(
+           ^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/ext/_extbot.py", line 370, in _do_post
+    return await super()._do_post(
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/_bot.py", line 727, in _do_post
+    result = await request.post(
+             ^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 197, in post
+    result = await self._request_wrapper(
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/telegram/request/_baserequest.py", line 374, in _request_wrapper
+    raise exception
+telegram.error.Conflict: Conflict: terminated by other getUpdates request; make sure that only one bot instance is running
+--- Starting Mention Processing ---
+Rate limit exceeded. Sleeping for 784 seconds.
+^CTraceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/src/main.py", line 68, in <module>
+    scheduler.start()
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/apscheduler/schedulers/blocking.py", line 19, in start
+    self._main_loop()
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/apscheduler/schedulers/blocking.py", line 28, in _main_loop
+    self._event.wait(wait_seconds)
+  File "/usr/lib/python3.12/threading.py", line 655, in wait
+    signaled = self._cond.wait(timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/threading.py", line 359, in wait
+    gotit = waiter.acquire(True, timeout)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/artur/Documents/origyn/posting/src/main.py", line 71, in <module>
+    scheduler.shutdown()
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/apscheduler/schedulers/blocking.py", line 22, in shutdown
+    super().shutdown(wait)
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/apscheduler/schedulers/base.py", line 239, in shutdown
+    executor.shutdown(wait)
+  File "/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/apscheduler/executors/pool.py", line 33, in shutdown
+    self._pool.shutdown(wait)
+  File "/usr/lib/python3.12/concurrent/futures/thread.py", line 238, in shutdown
+    t.join()
+  File "/usr/lib/python3.12/threading.py", line 1147, in join
+    self._wait_for_tstate_lock()
+  File "/usr/lib/python3.12/threading.py", line 1167, in _wait_for_tstate_lock
+    if lock.acquire(block, timeout):
+       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+KeyboardInterrupt
+(posting) artur@artur-RLEF-XX:~/Documents/origyn/posting$
