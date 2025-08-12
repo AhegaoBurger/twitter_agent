@@ -1,0 +1,116 @@
+(posting) artur@artur-RLEF-XX:~/Documents/origyn/posting$ uv run src/main.py
+Human approval enabled with 1 approved users
+/home/artur/Documents/origyn/posting/.venv/lib/python3.12/site-packages/twitter_text/regexp/emoji.py:5: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  import pkg_resources
+2025-08-12 11:31:09,435 - apscheduler.scheduler - INFO - Adding job tentatively -- it will be properly scheduled when the scheduler starts
+Scheduler started. Running every 1 minutes.
+First cycle will run immediately.
+--------------------------------------------------
+2025-08-12 11:31:09,436 - apscheduler.scheduler - INFO - Added job "main_job" to job store "default"
+2025-08-12 11:31:09,436 - apscheduler.scheduler - INFO - Scheduler started
+2025-08-12 11:32:09,436 - apscheduler.executors.default - INFO - Running job "main_job (trigger: interval[0:01:00], next run at: 2025-08-12 11:32:09 WEST)" (scheduled at 2025-08-12 11:32:09.435712+01:00)
+
+==================================================
+Starting new cycle...
+==================================================
+2025-08-12 11:32:10,496 - database.connection - INFO - Database connection test successful
+2025-08-12 11:32:10,956 - database.connection - INFO - Database tables created/verified successfully
+Database client initialized successfully
+Using OpenAI API base URL from environment variable: https://openrouter.ai/api/v1
+Current file directory: /home/artur/Documents/origyn/posting/src/utils
+Source directory: /home/artur/Documents/origyn/posting/src
+Posting directory: /home/artur/Documents/origyn/posting
+Looking for prompt at: /home/artur/Documents/origyn/posting/prompts/cecil_dao_system_prompt.md
+Prompt file exists: True
+2025-08-12 11:32:11,135 - clients.telegram_client - INFO - TelegramApprovalClient singleton initialized
+2025-08-12 11:32:11,135 - clients.telegram_client - INFO - Starting Telegram bot...
+2025-08-12 11:32:11,350 - apscheduler.scheduler - INFO - Scheduler started
+2025-08-12 11:32:11,402 - clients.telegram_client - INFO - ✅ Telegram bot started successfully and polling for updates
+2025-08-12 11:32:13,135 - clients.telegram_client - INFO - Telegram bot thread started successfully
+2025-08-12 11:32:16,135 - services.approval_service - INFO - ✅ Human approval service initialized with Telegram bot
+Human approval enabled - flexible timing (soft limit: 60s, hard limit: 180s)
+
+==================================================
+CYCLE STARTING - PRIORITY ORDER:
+1. News Signals Check
+2. Original Content Generation
+3. Mentions (if time permits)
+==================================================
+
+
+📰 [PRIORITY 1] Checking news signals...
+Checking for news signals...
+Parsing RSS feed https://panthera.org/feed/ for Panthera...
+Parsing RSS feed https://www.worldwildlife.org/species/lion/feed for WWF Lions...
+Parsing RSS feed https://www.awf.org/feed for AWF...
+Parsing RSS feed https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US%3Aen&oc=11&q=lion+conservation+zimbabwe for Google News...
+Found relevant article from Google News: 'Calls for American dentist to face justice over killing of Zimbabwe's 'Cecil the lion' - RFI' (Score: 8)
+✅ News signals check complete
+
+✍️ [PRIORITY 2] Generating original content...
+--- Starting Original Content Generation ---
+--- Starting Original Content Generation ---
+🔍 Checking for unprocessed news signals...
+📰 Found unprocessed signal:
+   - ID: 94
+   - Title: Cecil the lion's brother, Jericho, also illegally killed in Zimbabwe - The Whistler Newspaper
+   - URL: https://news.google.com/rss/articles/CBMilAFBVV95cUxNcUhFRU5GbWdaRWNBbUdHelZncUtPc1RON1Q5bWQ4S0pRVEtnR09HaFdKc0hpd0tEZk0tVy0tZTV0Tjg2djk1dnJOaGo4QnM4Qm5RT1RXNEJ1QnNhc2FOZm5YUkZTWDllR2VIUUVjZDJ4Q3h5MW45LTVIQU4ya0xRbmkxbEJaYjJNT0dyTXFGdkR1UERV0gGaAUFVX3lxTE9wbkZCMDR5TjdlSnE3TV9vT0NKNDk4Q1RBN1pJZmctU0dlbl9pNndLQmY1dnNuNmE2STBfbWJyaVpoN0NsS3VUN2lwajYwQUVmU2FHQlZHdFN0di1DU2NVRGxGdHE5MV8xWmp0Q0xSejUyYnNQT0t1NmlVblVta09RQlZRd2ZROXhQWTBvYXVKX3QzQ2J1MElEb0E?oc=5
+   - Created: 2025-07-01 14:37:04.208948
+🤖 Generating post content from LLM...
+📊 Tweet stats: 178 weighted chars, 0 URLs
+Generated news post (weighted length: 202, URLs: 1): The tragic legacy continues. Cecil's brother, Jeri...
+✅ Successfully generated content (635 chars)
+   Preview: The tragic legacy continues. Cecil's brother, Jericho, also illegally killed. This injustice fuels o...
+✅ Marking signal ID 94 as processed...
+✅ Signal marked as processed successfully
+🚫 Image generation disabled in config
+🎉 Successfully created post from signal: 635 chars, image: No
+Requesting human approval for news_triggered...
+2025-08-12 11:32:38,108 - services.approval_service - INFO - Approval requested: 7ac99d19852f for news_triggered
+2025-08-12 11:32:38,108 - services.approval_service - INFO - Waiting for approval: 7ac99d19852f (timeout: 300s)
+2025-08-12 11:32:38,448 - clients.telegram_client - INFO - Approval request sent to user 1031236938
+2025-08-12 11:33:03,075 - clients.telegram_client - INFO - Edit requested for: 7ac99d19852f
+2025-08-12 11:33:09,436 - apscheduler.scheduler - WARNING - Execution of job "main_job (trigger: interval[0:01:00], next run at: 2025-08-12 11:33:09 WEST)" skipped: maximum number of running instances reached (1)
+2025-08-12 11:33:12,514 - clients.telegram_client - INFO - Feedback received for: 7ac99d19852f
+2025-08-12 11:33:14,111 - services.approval_service - INFO - Approval decision logged: 7ac99d19852f - Status: feedback, Type: news_triggered
+2025-08-12 11:33:14,111 - services.approval_service - INFO - Feedback received: can you make it less grim and more uplifiting...
+Received feedback: can you make it less grim and more uplifiting
+Regenerating news_triggered with feedback...
+✅ Regenerated content: Heartbreaking news about Jericho, Cecil's brother. This fuels our resolve to protect Hwange's lions....
+2025-08-12 11:33:16,511 - services.approval_service - INFO - Approval requested: 4caff446c742 for news_triggered_revised
+2025-08-12 11:33:16,511 - services.approval_service - INFO - Waiting for approval: 4caff446c742 (timeout: 300s)
+2025-08-12 11:33:16,712 - clients.telegram_client - INFO - Approval request sent to user 1031236938
+2025-08-12 11:33:29,268 - clients.telegram_client - INFO - Tweet approved: 4caff446c742
+2025-08-12 11:33:30,513 - services.approval_service - INFO - Approval decision logged: 4caff446c742 - Status: approved, Type: news_triggered_revised
+Posting approved tweet...
+Posting tweet (192 weighted chars, 1 URLs): Heartbreaking news about Jericho, Cecil's brother....
+Posted new tweet. ID: 1955216064901480489
+--- Finished Original Content Generation ---
+✅ Original content generation complete
+--- Finished Original Content Generation ---
+
+💬 [PRIORITY 3] Processing mentions (time remaining: 105s)...
+--- Starting Mention Processing ---
+Rate limiting: waiting 2.12 seconds
+Could not fetch mentions (likely rate limited). Continuing with other tasks.
+
+==================================================
+📊 CYCLE SUMMARY
+  ✓ News checked: True
+  ✓ Content generated: True
+  ✓ Mentions processed: True
+  ⏱️ Approval wait: 55.1s
+  ⏱️ Total time: 77.54s
+  ℹ️ Extended cycle due to human approval (normal)
+==================================================
+
+
+==================================================
+Cycle finished in 84.24 seconds.
+==================================================
+
+2025-08-12 11:33:33,676 - apscheduler.executors.default - INFO - Job "main_job (trigger: interval[0:01:00], next run at: 2025-08-12 11:34:09 WEST)" executed successfully
+^C
+Scheduler stopped by user.
+2025-08-12 11:33:40,087 - apscheduler.scheduler - INFO - Scheduler has been shut down
+(posting) artur@artur-RLEF-XX:~/Documents/origyn/posting$

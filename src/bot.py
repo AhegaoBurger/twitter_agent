@@ -399,7 +399,9 @@ class CecilDAOBot:
 
             Feedback: {feedback}
 
-            Please regenerate the tweet incorporating this feedback while maintaining the character limit and style.
+            Please provide ONLY the regenerated tweet text, nothing else.
+            No explanations, no options, just the single improved tweet incorporating the feedback.
+            Maintain the character limit and style.
             """
 
             # Use the LLM to regenerate
@@ -407,19 +409,32 @@ class CecilDAOBot:
             if hasattr(response, "content"):
                 new_content = response.content
                 if isinstance(new_content, str):
-                    new_content_str = new_content
+                    new_content_str = new_content.strip()
                 else:
-                    new_content_str = str(new_content)
+                    new_content_str = str(new_content).strip()
             else:
-                new_content_str = str(response)
+                new_content_str = str(response).strip()
+
+            # Clean up any extra formatting or explanations
+            # If the response contains multiple lines, take only the first tweet-like line
+            lines = new_content_str.split('\n')
+            for line in lines:
+                line = line.strip()
+                # Skip lines that look like explanations or options
+                if line and not line.startswith('Option') and not line.startswith('Here') and len(line) > 50:
+                    new_content_str = line
+                    break
 
             # Validate the new content
             validation = self.llm_client.validate_before_posting(new_content_str)
             if validation['valid']:
+                print(f"✅ Regenerated content: {new_content_str[:100]}...")
                 return new_content_str
             else:
                 # Truncate if needed
-                return self.llm_client.validator.smart_truncate(new_content_str)
+                truncated = self.llm_client.validator.smart_truncate(new_content_str)
+                print(f"✅ Regenerated and truncated: {truncated[:100]}...")
+                return truncated
 
         except Exception as e:
             print(f"Error regenerating content with feedback: {e}")
@@ -534,42 +549,109 @@ class CecilDAOBot:
             return tweets
 
     def execute_cycle(self):
-        """Main cycle execution with timeout protection."""
+        """Main cycle execution with human approval awareness."""
         start_time = time.time()
         cycle_timeout = config.CYCLE_INTERVAL_MINUTES * 60 * 0.9  # 90% of cycle time
+
+        # Different timeout logic based on human approval
+        if config.HUMAN_APPROVAL_ENABLED:
+            # If human approval is enabled, don't enforce strict cycle timeouts
+            # Human decisions take priority over timing
+            cycle_soft_limit = config.CYCLE_INTERVAL_MINUTES * 60
+            cycle_hard_limit = cycle_soft_limit * 3  # Allow up to 3x cycle time for approvals
+            print(f"Human approval enabled - flexible timing (soft limit: {cycle_soft_limit}s, hard limit: {cycle_hard_limit}s)")
+        else:
+            # Without human approval, enforce stricter timing
+            cycle_soft_limit = config.CYCLE_INTERVAL_MINUTES * 60 * 0.9
+            cycle_hard_limit = cycle_soft_limit
+            print(f"Automatic mode - strict timing (limit: {cycle_soft_limit}s)")
 
         if not config.BOT_ENABLED:
             print("Bot is disabled via config. Skipping cycle.")
             return
 
+        print("\n" + "="*50)
+        print("CYCLE STARTING - PRIORITY ORDER:")
+        print("1. News Signals Check")
+        print("2. Original Content Generation")
+        print("3. Mentions (if time permits)")
+        print("4. Timeline Monitoring (if enabled and time permits)")
+        print("5. Hashtag Monitoring (if enabled and time permits)")
+        print("="*50 + "\n")
+
+        cycle_stats = {
+            'news_checked': False,
+            'content_generated': False,
+            'mentions_processed': False,
+            'approval_wait_time': 0
+        }
+
         try:
-            # 1. Check news signals (always do this first)
-            if time.time() - start_time < cycle_timeout:
-                print("\n📰 Checking news signals...")
+            # PRIORITY 1: Check news signals (always fast)
+            if time.time() - start_time < cycle_hard_limit:
+                print("\n📰 [PRIORITY 1] Checking news signals...")
                 try:
                     self.news_monitor.check_signals()
+                    cycle_stats['news_checked'] = True
+                    print("✅ News signals check complete")
                 except Exception as e:
-                    print(f"Error checking news signals: {e}")
-                    # Continue to next task even if this fails
+                    print(f"⚠️ Error checking news signals: {e}")
 
-            # 2. Process mentions (but don't let rate limits stop everything)
-            if time.time() - start_time < cycle_timeout:
-                print("\n💬 Processing mentions...")
-                try:
-                    self._process_mentions()
-                except Exception as e:
-                    print(f"Error processing mentions: {e}")
-                    # Continue to next task even if this fails
+            # PRIORITY 2: Generate original content (MOST IMPORTANT)
+            if time.time() - start_time < cycle_hard_limit:
+                print("\n✍️ [PRIORITY 2] Generating original content...")
+                print("--- Starting Original Content Generation ---")
 
-            # 3. Generate original content (this should always run if we have time)
-            if time.time() - start_time < cycle_timeout:
-                print("\n✍️ Generating original content...")
                 try:
+                    # Track approval wait time
+                    pre_content_time = time.time()
                     self._generate_original_content()
-                except Exception as e:
-                    print(f"Error generating original content: {e}")
+                    post_content_time = time.time()
 
-            # 4. Optional: Timeline monitoring (if enabled and time permits)
+                    # Calculate how much time was spent waiting for approval
+                    content_time = post_content_time - pre_content_time
+                    if content_time > 30:  # If it took more than 30s, likely had approval
+                        cycle_stats['approval_wait_time'] = content_time
+
+                    cycle_stats['content_generated'] = True
+                    print("✅ Original content generation complete")
+
+                except Exception as e:
+                    print(f"⚠️ Error generating original content: {e}")
+                    traceback.print_exc()
+                finally:
+                    print("--- Finished Original Content Generation ---")
+
+            # PRIORITY 3: Process mentions (only if not in hard limit)
+            remaining_time = cycle_hard_limit - (time.time() - start_time)
+
+            # Skip mentions if we're close to hard limit or if approval took too long
+            if remaining_time > 30 and cycle_stats['approval_wait_time'] < 60:
+                print(f"\n💬 [PRIORITY 3] Processing mentions (time remaining: {remaining_time:.0f}s)...")
+
+                # Check rate limit status
+                if hasattr(self, '_mentions_rate_limited_until'):
+                    if time.time() < self._mentions_rate_limited_until:
+                        wait_time = self._mentions_rate_limited_until - time.time()
+                        print(f"⚠️ Mentions rate limited for {wait_time:.0f}s more. Skipping.")
+                    else:
+                        try:
+                            self._process_mentions
+                            cycle_stats['mentions_processed'] = True
+                        except Exception as e:
+                            print(f"⚠️ Error processing mentions: {e}")
+                            if "rate limit" in str(e).lower():
+                                self._mentions_rate_limited_until = time.time() + 900
+                else:
+                    try:
+                        self._process_mentions()
+                        cycle_stats['mentions_processed'] = True
+                    except Exception as e:
+                        print(f"⚠️ Error processing mentions: {e}")
+                        if "rate limit" in str(e).lower():
+                            self._mentions_rate_limited_until = time.time() + 900
+
+            # PRIORITY 4: Optional: Timeline monitoring (if enabled and time permits)
             if time.time() - start_time < cycle_timeout and config.MAX_TIMELINE_ENGAGEMENTS_PER_CYCLE > 0:
                 print("\n👀 Monitoring timelines...")
                 try:
@@ -577,24 +659,43 @@ class CecilDAOBot:
                 except Exception as e:
                     print(f"Error checking timelines: {e}")
 
-            # 5. Optional: Hashtag monitoring (if enabled and time permits)
+            # PRIORITY 5: Optional: Hashtag monitoring (if enabled and time permits)
             if time.time() - start_time < cycle_timeout and config.MAX_HASHTAG_ENGAGEMENTS_PER_CYCLE > 0:
                 print("\n#️⃣ Monitoring hashtags...")
                 try:
                     self.hashtag_monitor.check_hashtags()
                 except Exception as e:
                     print(f"Error checking hashtags: {e}")
+            else:
+                if cycle_stats['approval_wait_time'] > 60:
+                    print(f"\n⏭️ Skipping mentions - approval took {cycle_stats['approval_wait_time']:.0f}s")
+                else:
+                    print(f"\n⏭️ Skipping mentions - only {remaining_time:.0f}s remaining")
 
         except Exception as e:
-            print(f"Error in cycle execution: {e}")
+            print(f"💥 Critical error in cycle execution: {e}")
             traceback.print_exc()
         finally:
             elapsed_time = time.time() - start_time
-            print(f"\n--- Cycle Finished in {elapsed_time:.2f} seconds ---")
-            if elapsed_time > cycle_timeout:
-                print(
-                    f"WARNING: Cycle took longer than expected ({elapsed_time:.2f}s > {cycle_timeout:.2f}s)"
-                )
+
+            print(f"\n{'='*50}")
+            print("📊 CYCLE SUMMARY")
+            print(f"  ✓ News checked: {cycle_stats['news_checked']}")
+            print(f"  ✓ Content generated: {cycle_stats['content_generated']}")
+            print(f"  ✓ Mentions processed: {cycle_stats['mentions_processed']}")
+
+            if cycle_stats['approval_wait_time'] > 0:
+                print(f"  ⏱️ Approval wait: {cycle_stats['approval_wait_time']:.1f}s")
+
+            print(f"  ⏱️ Total time: {elapsed_time:.2f}s")
+
+            # Only warn about timing if no human approval was involved
+            if config.HUMAN_APPROVAL_ENABLED and cycle_stats['approval_wait_time'] > 0:
+                print("  ℹ️ Extended cycle due to human approval (normal)")
+            elif elapsed_time > cycle_soft_limit:
+                print(f"  ⚠️ WARNING: Exceeded target time ({elapsed_time:.2f}s > {cycle_soft_limit:.2f}s)")
+
+            print(f"{'='*50}\n")
 
     def cleanup(self):
         """Clean up resources on shutdown."""
