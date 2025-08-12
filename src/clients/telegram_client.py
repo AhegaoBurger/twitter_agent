@@ -6,6 +6,8 @@ Handles sending tweets for approval and processing human feedback.
 
 import asyncio
 import json
+import os
+import signal
 from typing import Optional, Dict, Any, Callable
 from datetime import datetime, timedelta
 import logging
@@ -21,12 +23,28 @@ import config
 
 logger = logging.getLogger(__name__)
 
+# Global singleton instance
+_telegram_client_instance = None
+_instance_lock = asyncio.Lock()
+
 
 class TelegramApprovalClient:
     """Manages the Telegram bot for tweet approval workflow."""
 
+    _instance = None
+    _initialized = False
+
+    def __new__(cls):
+        """Implement singleton pattern."""
+        if cls._instance is None:
+            cls._instance = super(TelegramApprovalClient, cls).__new__(cls)
+        return cls._instance
+
     def __init__(self):
-        """Initialize the Telegram bot client."""
+        """Initialize the Telegram bot client (only once)."""
+        if TelegramApprovalClient._initialized:
+            return
+
         self.bot_token = config.TELEGRAM_BOT_TOKEN
         self.approved_user_ids = config.TELEGRAM_APPROVED_USER_IDS
         self.approval_timeout_minutes = config.APPROVAL_TIMEOUT_MINUTES
@@ -35,60 +53,116 @@ class TelegramApprovalClient:
         if not self.bot_token:
             raise ValueError("TELEGRAM_BOT_TOKEN is not configured")
 
-        # Store pending approvals in memory (could be Redis in production)
+        # Store pending approvals in memory
         self.pending_approvals: Dict[str, Dict[str, Any]] = {}
-
-        # Callback storage for approved/rejected tweets
         self.approval_callbacks: Dict[str, Callable] = {}
 
         # Initialize the bot
         self.bot = Bot(token=self.bot_token)
         self.app: Optional[Application] = None
         self.loop: Optional[asyncio.AbstractEventLoop] = None
+        self.bot_thread = None
+        self.is_running = False
+
+        TelegramApprovalClient._initialized = True
+        logger.info("TelegramApprovalClient singleton initialized")
 
     async def start_bot(self):
         """Start the Telegram bot in async mode."""
+        if self.is_running:
+            logger.warning("Bot is already running, skipping start")
+            return
+
         if not self.bot_token:
             logger.error("Cannot start bot: TELEGRAM_BOT_TOKEN is not configured")
             return
 
-        self.app = Application.builder().token(self.bot_token).build()
+        logger.info("Starting Telegram bot...")
 
-        # Add command handlers
-        self.app.add_handler(CommandHandler("start", self._handle_start))
-        self.app.add_handler(CommandHandler("status", self._handle_status))
-        self.app.add_handler(CommandHandler("help", self._handle_help))
+        try:
+            # Clean up any existing application
+            if self.app:
+                try:
+                    await self.app.stop()
+                    await self.app.shutdown()
+                except Exception as e:
+                    logger.warning(f"Error stopping existing app: {e}")
 
-        # Add callback query handler for button responses
-        self.app.add_handler(CallbackQueryHandler(self._handle_button_callback))
+            self.app = Application.builder().token(self.bot_token).build()
 
-        # Add message handler for feedback
-        self.app.add_handler(MessageHandler(
-            filters.TEXT & ~filters.COMMAND,
-            self._handle_feedback_message
-        ))
+            # Add command handlers
+            self.app.add_handler(CommandHandler("start", self._handle_start))
+            self.app.add_handler(CommandHandler("status", self._handle_status))
+            self.app.add_handler(CommandHandler("help", self._handle_help))
 
-        # Start polling
-        await self.app.initialize()
-        await self.app.start()
-        if self.app.updater:
-            await self.app.updater.start_polling()
+            # Add callback query handler for button responses
+            self.app.add_handler(CallbackQueryHandler(self._handle_button_callback))
 
-        logger.info("Telegram bot started and polling for updates")
+            # Add message handler for feedback
+            self.app.add_handler(MessageHandler(
+                filters.TEXT & ~filters.COMMAND,
+                self._handle_feedback_message
+            ))
+
+            # Start polling with error handling
+            await self.app.initialize()
+            await self.app.start()
+
+            if self.app.updater:
+                await self.app.updater.start_polling(
+                    drop_pending_updates=True,  # Drop any pending updates
+                    allowed_updates=Update.ALL_TYPES
+                )
+                self.is_running = True
+                logger.info("✅ Telegram bot started successfully and polling for updates")
+            else:
+                logger.error("Failed to start updater")
+                self.is_running = False
+
+        except Exception as e:
+            logger.error(f"❌ Error starting Telegram bot: {e}")
+            self.is_running = False
+            # Don't raise here, just log the error
 
     def run_bot_async(self):
         """Run the bot in a separate thread."""
+        if self.is_running:
+            logger.warning("Bot is already running, skipping async start")
+            return
+
         import threading
 
         def run_async_bot():
-            self.loop = asyncio.new_event_loop()
-            asyncio.set_event_loop(self.loop)
-            self.loop.run_until_complete(self.start_bot())
-            self.loop.run_forever()
+            try:
+                self.loop = asyncio.new_event_loop()
+                asyncio.set_event_loop(self.loop)
 
-        bot_thread = threading.Thread(target=run_async_bot, daemon=True)
-        bot_thread.start()
-        logger.info("Telegram bot thread started")
+                # Note: Signal handlers can only be set in main thread
+                # So we skip them here and rely on proper cleanup instead
+
+                self.loop.run_until_complete(self.start_bot())
+                self.loop.run_forever()
+            except Exception as e:
+                logger.error(f"Error in bot thread: {e}")
+            finally:
+                self.is_running = False
+                if self.loop:
+                    try:
+                        self.loop.close()
+                    except:
+                        pass
+
+        self.bot_thread = threading.Thread(target=run_async_bot, daemon=True, name="TelegramBot")
+        self.bot_thread.start()
+
+        # Wait a bit to ensure the bot has started
+        import time
+        time.sleep(2)
+
+        if self.is_running:
+            logger.info("Telegram bot thread started successfully")
+        else:
+            logger.error("Telegram bot failed to start")
 
     async def _handle_start(self, update: Update, context: ContextTypes.DEFAULT_TYPE):
         """Handle the /start command."""
@@ -334,13 +408,16 @@ class TelegramApprovalClient:
             self.approval_callbacks[approval_id] = callback
 
         # Send approval request asynchronously
-        if self.loop:
-            asyncio.run_coroutine_threadsafe(
-                self._send_approval_request(approval_id),
-                self.loop
-            )
+        if self.loop and self.is_running:
+            try:
+                asyncio.run_coroutine_threadsafe(
+                    self._send_approval_request(approval_id),
+                    self.loop
+                )
+            except Exception as e:
+                logger.error(f"Error sending approval request: {e}")
         else:
-            logger.error("Bot loop not initialized. Cannot send approval request.")
+            logger.error("Bot loop not initialized or not running. Cannot send approval request.")
 
         return approval_id
 
@@ -467,11 +544,45 @@ class TelegramApprovalClient:
 
     def stop_bot(self):
         """Stop the Telegram bot."""
+        if not self.is_running:
+            logger.info("Bot is not running, nothing to stop")
+            return
+
+        logger.info("Stopping Telegram bot...")
+        self.is_running = False
+
         if self.app and self.loop:
-            asyncio.run_coroutine_threadsafe(
-                self.app.stop(),
-                self.loop
-            )
-            if self.loop:
-                self.loop.stop()
-            logger.info("Telegram bot stopped")
+            try:
+                # Stop the application
+                future = asyncio.run_coroutine_threadsafe(
+                    self._stop_app(),
+                    self.loop
+                )
+                future.result(timeout=5)  # Wait max 5 seconds
+            except Exception as e:
+                logger.error(f"Error stopping bot: {e}")
+            finally:
+                if self.loop:
+                    self.loop.stop()
+
+        logger.info("Telegram bot stopped")
+
+    async def _stop_app(self):
+        """Stop the application gracefully."""
+        if self.app:
+            try:
+                if self.app.updater:
+                    await self.app.updater.stop()
+                await self.app.stop()
+                await self.app.shutdown()
+            except Exception as e:
+                logger.warning(f"Error during app shutdown: {e}")
+
+
+# Global function to get singleton instance
+def get_telegram_client() -> TelegramApprovalClient:
+    """Get the singleton Telegram client instance."""
+    global _telegram_client_instance
+    if _telegram_client_instance is None:
+        _telegram_client_instance = TelegramApprovalClient()
+    return _telegram_client_instance

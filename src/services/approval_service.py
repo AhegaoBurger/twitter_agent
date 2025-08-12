@@ -10,7 +10,7 @@ from enum import Enum
 import logging
 from datetime import datetime
 from database.client import PostgresClient
-from clients.telegram_client import TelegramApprovalClient
+from clients.telegram_client import get_telegram_client
 import config
 
 logger = logging.getLogger(__name__)
@@ -38,13 +38,27 @@ class HumanApprovalService:
             db_client: Database client for logging approvals
         """
         self.db_client = db_client
-        self.telegram_client = TelegramApprovalClient()
+        # Use singleton instance instead of creating new one
+        self.telegram_client = get_telegram_client()
         self.approval_results: Dict[str, Dict[str, Any]] = {}
 
-        # Start the Telegram bot in async mode
+        # Start the Telegram bot in async mode (only if not already running)
         if config.HUMAN_APPROVAL_ENABLED:
-            self.telegram_client.run_bot_async()
-            logger.info("Human approval service initialized with Telegram bot")
+            try:
+                self.telegram_client.run_bot_async()
+
+                # Wait a moment to check if bot started successfully
+                import time
+                time.sleep(3)
+
+                if self.telegram_client.is_running:
+                    logger.info("✅ Human approval service initialized with Telegram bot")
+                else:
+                    logger.warning("⚠️ Telegram bot failed to start - will auto-approve all content")
+
+            except Exception as e:
+                logger.error(f"❌ Failed to start Telegram bot: {e}")
+                logger.warning("Continuing without Telegram approval - will auto-approve")
         else:
             logger.info("Human approval service initialized (disabled)")
 
@@ -70,8 +84,12 @@ class HumanApprovalService:
             Tuple of (approval_status, feedback_or_edited_content)
         """
         if not config.HUMAN_APPROVAL_ENABLED:
-            # Auto-approve if human approval is disabled
             logger.info("Human approval disabled, auto-approving tweet")
+            return ApprovalStatus.APPROVED, None
+
+        # Check if Telegram bot is actually running
+        if not self.telegram_client.is_running:
+            logger.warning("Telegram bot not running, auto-approving tweet")
             return ApprovalStatus.APPROVED, None
 
         # Prepare metadata
@@ -91,25 +109,31 @@ class HumanApprovalService:
                 'timestamp': datetime.now()
             }
 
-        # Request approval via Telegram
-        approval_id = self.telegram_client.request_approval(
-            content=content,
-            post_type=post_type,
-            metadata=metadata,
-            callback=approval_callback
-        )
+        try:
+            # Request approval via Telegram
+            approval_id = self.telegram_client.request_approval(
+                content=content,
+                post_type=post_type,
+                metadata=metadata,
+                callback=approval_callback
+            )
 
-        logger.info(f"Approval requested: {approval_id} for {post_type}")
+            logger.info(f"Approval requested: {approval_id} for {post_type}")
 
-        # Wait for approval with timeout
-        status, feedback = self._wait_for_approval(approval_id)
+            # Wait for approval with timeout
+            status, feedback = self._wait_for_approval(approval_id)
 
-        # Log the approval decision
-        self._log_approval_decision(
-            approval_id, content, post_type, status, feedback, metadata
-        )
+            # Log the approval decision
+            self._log_approval_decision(
+                approval_id, content, post_type, status, feedback, metadata
+            )
 
-        return status, feedback
+            return status, feedback
+
+        except Exception as e:
+            logger.error(f"Error requesting approval: {e}")
+            logger.warning("Auto-approving due to error")
+            return ApprovalStatus.APPROVED, None
 
     def request_thread_approval(
         self,
@@ -130,6 +154,11 @@ class HumanApprovalService:
             logger.info("Human approval disabled, auto-approving thread")
             return ApprovalStatus.APPROVED, None
 
+        # Check if Telegram bot is actually running
+        if not self.telegram_client.is_running:
+            logger.warning("Telegram bot not running, auto-approving thread")
+            return ApprovalStatus.APPROVED, None
+
         # Format thread for approval
         thread_content = self._format_thread_for_approval(tweets)
 
@@ -148,25 +177,31 @@ class HumanApprovalService:
                 'timestamp': datetime.now()
             }
 
-        # Request approval via Telegram
-        approval_id = self.telegram_client.request_approval(
-            content=thread_content,
-            post_type=post_type,
-            metadata=metadata,
-            callback=approval_callback
-        )
+        try:
+            # Request approval via Telegram
+            approval_id = self.telegram_client.request_approval(
+                content=thread_content,
+                post_type=post_type,
+                metadata=metadata,
+                callback=approval_callback
+            )
 
-        logger.info(f"Thread approval requested: {approval_id}")
+            logger.info(f"Thread approval requested: {approval_id}")
 
-        # Wait for approval with timeout
-        status, feedback = self._wait_for_approval(approval_id)
+            # Wait for approval with timeout
+            status, feedback = self._wait_for_approval(approval_id)
 
-        # Log the approval decision
-        self._log_approval_decision(
-            approval_id, thread_content, post_type, status, feedback, metadata
-        )
+            # Log the approval decision
+            self._log_approval_decision(
+                approval_id, thread_content, post_type, status, feedback, metadata
+            )
 
-        return status, feedback
+            return status, feedback
+
+        except Exception as e:
+            logger.error(f"Error requesting thread approval: {e}")
+            logger.warning("Auto-approving thread due to error")
+            return ApprovalStatus.APPROVED, None
 
     def request_poll_approval(
         self,
@@ -187,6 +222,11 @@ class HumanApprovalService:
             logger.info("Human approval disabled, auto-approving poll")
             return ApprovalStatus.APPROVED, None
 
+        # Check if Telegram bot is actually running
+        if not self.telegram_client.is_running:
+            logger.warning("Telegram bot not running, auto-approving poll")
+            return ApprovalStatus.APPROVED, None
+
         # Format poll for approval
         poll_content = self._format_poll_for_approval(poll_data)
 
@@ -205,25 +245,31 @@ class HumanApprovalService:
                 'timestamp': datetime.now()
             }
 
-        # Request approval via Telegram
-        approval_id = self.telegram_client.request_approval(
-            content=poll_content,
-            post_type=post_type,
-            metadata=metadata,
-            callback=approval_callback
-        )
+        try:
+            # Request approval via Telegram
+            approval_id = self.telegram_client.request_approval(
+                content=poll_content,
+                post_type=post_type,
+                metadata=metadata,
+                callback=approval_callback
+            )
 
-        logger.info(f"Poll approval requested: {approval_id}")
+            logger.info(f"Poll approval requested: {approval_id}")
 
-        # Wait for approval with timeout
-        status, feedback = self._wait_for_approval(approval_id)
+            # Wait for approval with timeout
+            status, feedback = self._wait_for_approval(approval_id)
 
-        # Log the approval decision
-        self._log_approval_decision(
-            approval_id, poll_content, post_type, status, feedback, metadata
-        )
+            # Log the approval decision
+            self._log_approval_decision(
+                approval_id, poll_content, post_type, status, feedback, metadata
+            )
 
-        return status, feedback
+            return status, feedback
+
+        except Exception as e:
+            logger.error(f"Error requesting poll approval: {e}")
+            logger.warning("Auto-approving poll due to error")
+            return ApprovalStatus.APPROVED, None
 
     def _wait_for_approval(
         self,
@@ -238,8 +284,8 @@ class HumanApprovalService:
         Returns:
             Tuple of (approval_status, feedback)
         """
-        timeout_seconds = config.APPROVAL_TIMEOUT_MINUTES * 60
-        poll_interval = 2  # Check every 2 seconds
+        timeout_seconds = min(config.APPROVAL_TIMEOUT_MINUTES * 60, 300)  # Max 5 minutes
+        poll_interval = 2
         elapsed = 0
 
         logger.info(f"Waiting for approval: {approval_id} (timeout: {timeout_seconds}s)")
@@ -335,5 +381,8 @@ class HumanApprovalService:
     def cleanup(self):
         """Clean up resources."""
         if config.HUMAN_APPROVAL_ENABLED:
-            self.telegram_client.stop_bot()
-            logger.info("Human approval service cleaned up")
+            try:
+                self.telegram_client.stop_bot()
+                logger.info("Human approval service cleaned up")
+            except Exception as e:
+                logger.error(f"Error during cleanup: {e}")

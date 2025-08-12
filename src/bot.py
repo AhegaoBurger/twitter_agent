@@ -36,7 +36,14 @@ class CecilDAOBot:
         print("--- Starting Mention Processing ---")
         try:
             last_id = self.db_client.get_last_processed_mention_id()
+
+            # Use the improved get_mentions that handles rate limits gracefully
             mentions = self.twitter_client.get_mentions(since_id=last_id)
+
+            if mentions is None:
+                # This could be due to rate limit or error
+                print("Could not fetch mentions (likely rate limited). Continuing with other tasks.")
+                return
 
             if not mentions:
                 print("No new mentions found.")
@@ -93,23 +100,22 @@ class CecilDAOBot:
                         reply_content, str(mention.id)
                     )
 
-                    if (
-                        response
-                        and hasattr(response, "data")
-                        and getattr(response, "data", None)
-                    ):
-                        tweet_data = getattr(response, "data", {})
-                        if isinstance(tweet_data, dict) and "id" in tweet_data:
-                            reply_id = tweet_data["id"]
-                        else:
-                            continue
-                        self.db_client.log_processed_mention(
-                            str(mention.id),
-                            str(mention.conversation_id),
-                            reply_id,
-                            reply_content,
-                        )
-                        replies_sent += 1
+                    if response:
+                        # Simplified response handling
+                        if hasattr(response, "data") and response.data:
+                            tweet_data = response.data
+                            if isinstance(tweet_data, dict) and "id" in tweet_data:
+                                reply_id = tweet_data["id"]
+                                self.db_client.log_processed_mention(
+                                    str(mention.id),
+                                    str(mention.conversation_id),
+                                    reply_id,
+                                    reply_content,
+                                )
+                                replies_sent += 1
+                                print(f"Successfully replied to mention {mention.id}")
+                    else:
+                        print(f"Failed to post reply to mention {mention.id}")
 
                 except Exception as e:
                     print(f"Error processing mention {mention.id}: {e}")
@@ -117,7 +123,9 @@ class CecilDAOBot:
 
         except Exception as e:
             print(f"Error in mention processing: {e}")
-            traceback.print_exc()
+            # Don't print full traceback for expected errors
+            if "rate limit" not in str(e).lower():
+                traceback.print_exc()
 
         print("--- Finished Mention Processing ---")
 
@@ -535,29 +543,54 @@ class CecilDAOBot:
             return
 
         try:
-            # The spec implies news checking should happen more frequently,
-            # but for simplicity, we can bundle it in the main cycle.
+            # 1. Check news signals (always do this first)
             if time.time() - start_time < cycle_timeout:
-                self.news_monitor.check_signals()
+                print("\n📰 Checking news signals...")
+                try:
+                    self.news_monitor.check_signals()
+                except Exception as e:
+                    print(f"Error checking news signals: {e}")
+                    # Continue to next task even if this fails
 
+            # 2. Process mentions (but don't let rate limits stop everything)
             if time.time() - start_time < cycle_timeout:
-                self._process_mentions()
+                print("\n💬 Processing mentions...")
+                try:
+                    self._process_mentions()
+                except Exception as e:
+                    print(f"Error processing mentions: {e}")
+                    # Continue to next task even if this fails
 
+            # 3. Generate original content (this should always run if we have time)
             if time.time() - start_time < cycle_timeout:
-                self._generate_original_content()
+                print("\n✍️ Generating original content...")
+                try:
+                    self._generate_original_content()
+                except Exception as e:
+                    print(f"Error generating original content: {e}")
 
-            # --- Add new proactive features at the end of the cycle ---
-            # if time.time() - start_time < cycle_timeout:
-            #     self.timeline_monitor.check_timelines()
-            # if time.time() - start_time < cycle_timeout:
-            #     self.hashtag_monitor.check_hashtags()
+            # 4. Optional: Timeline monitoring (if enabled and time permits)
+            if time.time() - start_time < cycle_timeout and config.MAX_TIMELINE_ENGAGEMENTS_PER_CYCLE > 0:
+                print("\n👀 Monitoring timelines...")
+                try:
+                    self.timeline_monitor.check_timelines()
+                except Exception as e:
+                    print(f"Error checking timelines: {e}")
+
+            # 5. Optional: Hashtag monitoring (if enabled and time permits)
+            if time.time() - start_time < cycle_timeout and config.MAX_HASHTAG_ENGAGEMENTS_PER_CYCLE > 0:
+                print("\n#️⃣ Monitoring hashtags...")
+                try:
+                    self.hashtag_monitor.check_hashtags()
+                except Exception as e:
+                    print(f"Error checking hashtags: {e}")
 
         except Exception as e:
             print(f"Error in cycle execution: {e}")
             traceback.print_exc()
         finally:
             elapsed_time = time.time() - start_time
-            print(f"--- Cycle Finished in {elapsed_time:.2f} seconds ---")
+            print(f"\n--- Cycle Finished in {elapsed_time:.2f} seconds ---")
             if elapsed_time > cycle_timeout:
                 print(
                     f"WARNING: Cycle took longer than expected ({elapsed_time:.2f}s > {cycle_timeout:.2f}s)"
