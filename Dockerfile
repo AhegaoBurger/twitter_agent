@@ -13,7 +13,8 @@ COPY --from=builder /app/.venv .venv
 COPY src src
 COPY prompts prompts
 RUN adduser -D -u 1000 appuser \
-  && chown -R appuser:appuser /app
+  && chown -R appuser:appuser /app \
+  && apk add --no-cache tzdata
 USER appuser
 ENV PATH="/app/.venv/bin:$PATH"
 ENTRYPOINT ["python", "src/main.py"]
