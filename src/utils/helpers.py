@@ -20,7 +20,7 @@ def is_time_for_scheduled_post(target_hour: int, timezone_str: str, last_post_ti
     - Checks if the current hour matches the target hour in the given timezone.
     - Checks if a post of this type has already been made in the last 20 hours.
     """
-    return True # <-- ADD THIS LINE FOR TESTING
+    # return True # <-- ADD THIS LINE FOR TESTING
     local_time = get_current_time(timezone_str)
 
     # Avoid posting during night hours (e.g., 10 PM to 6 AM)
