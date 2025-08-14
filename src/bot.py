@@ -623,10 +623,10 @@ class CecilDAOBot:
                     print("--- Finished Original Content Generation ---")
 
             # PRIORITY 3: Process mentions (only if not in hard limit)
-            remaining_time = cycle_hard_limit - (time.time() - start_time)
+            # remaining_time = cycle_hard_limit - (time.time() - start_time)
 
-            # Skip mentions if we're close to hard limit or if approval took too long
-            if remaining_time > 30 and cycle_stats['approval_wait_time'] < 60:
+            # # Skip mentions if we're close to hard limit or if approval took too long
+            # if remaining_time > 30 and cycle_stats['approval_wait_time'] < 60:
                 print(f"\n💬 [PRIORITY 3] Processing mentions (time remaining: {remaining_time:.0f}s)...")
 
                 # Check rate limit status

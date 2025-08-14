@@ -453,30 +453,62 @@ class TelegramApprovalClient:
         # Calculate character count
         char_count = len(content)
 
-        # Format post type nicely
+        # Format post type nicely with specific handling for proactive engagements
         type_emoji = {
             'news_triggered': '📰',
             'scheduled': '⏰',
             'weekly_thread': '🧵',
             'weekly_poll': '📊',
-            'mention_reply': '💬'
+            'mention_reply': '💬',
+            'timeline_engagement': '👀',
+            'timeline_engagement_revised': '👀',
+            'hashtag_engagement': '#️⃣',
+            'hashtag_engagement_revised': '#️⃣'
         }.get(post_type, '📝')
 
         message = f"{type_emoji} *New Tweet for Approval*\n\n"
         message += f"*Type:* {post_type.replace('_', ' ').title()}\n"
         message += f"*Length:* {char_count}/280 characters\n"
 
-        # Add metadata if available
-        if metadata.get('source_url'):
-            message += f"*Source:* [News Article]({metadata['source_url']})\n"
+        # Handle proactive engagement context
+        if post_type in ['timeline_engagement', 'timeline_engagement_revised']:
+            message += f"\n🔄 *Replying to Timeline Tweet:*\n"
+            if metadata.get('original_tweet'):
+                message += f"_{metadata['original_tweet'][:200]}{'...' if len(metadata.get('original_tweet', '')) > 200 else ''}_\n"
+            if metadata.get('author_id'):
+                message += f"*From User ID:* {metadata['author_id']}\n"
+
+        elif post_type in ['hashtag_engagement', 'hashtag_engagement_revised']:
+            message += f"\n🔄 *Replying to Hashtag Tweet:*\n"
+            if metadata.get('hashtag'):
+                message += f"*Hashtag:* {metadata['hashtag']}\n"
+            if metadata.get('original_tweet'):
+                message += f"_{metadata['original_tweet'][:200]}{'...' if len(metadata.get('original_tweet', '')) > 200 else ''}_\n"
+            if metadata.get('tweet_metrics'):
+                metrics = metadata['tweet_metrics']
+                message += f"*Tweet Stats:* {metrics.get('likes', 0)} likes, {metrics.get('retweets', 0)} retweets\n"
+
+        # Add other metadata
+        if metadata.get('source_url') and post_type not in ['timeline_engagement', 'hashtag_engagement',
+                                                             'timeline_engagement_revised', 'hashtag_engagement_revised']:
+            message += f"*Source:* [Article/Link]({metadata['source_url']})\n"
+        elif metadata.get('source_url'):
+            message += f"*Original Tweet:* [View on X]({metadata['source_url']})\n"
+
         if metadata.get('image_url'):
             message += f"*Image:* [Generated Image]({metadata['image_url']})\n"
 
         message += f"\n📝 *Content:*\n\n{content}\n\n"
 
+        # Add context-specific notes
+        if post_type in ['timeline_engagement', 'timeline_engagement_revised']:
+            message += "ℹ️ _This is a proactive reply to a followed account's tweet_\n"
+        elif post_type in ['hashtag_engagement', 'hashtag_engagement_revised']:
+            message += "ℹ️ _This is a proactive reply to a tweet found via hashtag search_\n"
+
         # Add timeout warning
         timeout_time = self.approval_timeout_minutes
-        message += f"⏱️ _This request will expire in {timeout_time} minutes_"
+        message += f"\n⏱️ _This request will expire in {timeout_time} minutes_"
 
         return message
 
